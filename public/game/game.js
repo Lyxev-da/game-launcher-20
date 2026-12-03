@@ -3705,6 +3705,7 @@
       if (px >= 0 && px < W && py >= 0 && py < H) buf[py * W + px] = i & 1 ? C.boneL : C.bone;
     }
 
+    drawWeapons();
     drawFx();
 
     if (grab) {
@@ -3750,6 +3751,242 @@
     skyBuf = new Uint32Array(W * H);
     paintSky();
     updateCamera(0, true);
+  }
+
+  // ---------------------------------------------------------------- weapons
+
+  const WEAPONS = {
+    grab: { hint: HINT_IDLE, interval: 0 },
+    bat: { hint: 'Click near a Noob to swing · Esc to grab', interval: 0.34 },
+    blaster: { hint: 'Hold to auto-aim and fire · Esc to grab', interval: 0.18 },
+    rocket: { hint: 'Hold to launch homing rockets · Esc to grab', interval: 0.9 },
+  };
+  const weaponButtons = [...sidebar.querySelectorAll('[data-weapon]')];
+  const weaponCursor = document.getElementById('weapon-cursor');
+  const weaponSprite = weaponCursor.querySelector('img');
+  const rockets = [], tracers = [], explosions = [];
+  const blastPalette = [0x352434, 0x702633, 0xc54229, 0xee752d, 0xffbe50, 0xffe995, 0xfff6cf].map(abgr);
+  let weapon = 'grab', firePointer = null, fireAt = 0;
+  let cursorOnCanvas = false, weaponKick = 0;
+
+  function stopFiring() {
+    const id = firePointer;
+    firePointer = null;
+    if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  }
+
+  function equipWeapon(id) {
+    stopFiring();
+    if (grab) releaseGrab();
+    weapon = id;
+    weaponKick = 0;
+    canvas.classList.toggle('weapon-equipped', id !== 'grab');
+    if (id !== 'grab') weaponSprite.src = `./ui/weapon-${id}.svg`;
+    hint.textContent = id === 'grab' && doll.mode === 'dead' ? 'Oof. Press Reset' : WEAPONS[id].hint;
+    for (const button of weaponButtons) button.setAttribute('aria-pressed', String(button.dataset.weapon === id));
+    updateWeaponCursor();
+  }
+
+  function updateWeaponCursor() {
+    weaponCursor.hidden = weapon === 'grab' || !cursorOnCanvas;
+    if (weaponCursor.hidden) return;
+    const scaleX = canvas.clientWidth / W, scaleY = canvas.clientHeight / H;
+    const t = doll.parts.torso.body.getPosition();
+    const dx = (screenX(t.x) - pointer.x) * scaleX;
+    const dy = (screenY(t.y) - pointer.y) * scaleY;
+    const angle = Math.atan2(dy, dx);
+    const recoil = weapon === 'bat' ? 0 : weaponKick * 7;
+    const swing = weapon === 'bat' ? weaponKick * (dx < 0 ? -1.1 : 1.1) : 0;
+    weaponCursor.style.transform = `translate(${pointer.x * scaleX - 32 - Math.cos(angle) * recoil}px, ${pointer.y * scaleY - 20 - Math.sin(angle) * recoil}px) rotate(${angle + swing}rad) scaleY(${dx < 0 ? -1 : 1})`;
+  }
+
+  function weaponHit(part, point, dx, dy, damage, knockback) {
+    const body = part.body;
+    const local = body.getLocalPoint(point);
+    const u = clamp(Math.floor((local.x + part.def.hw) * PPS), 0, part.def.w - 1);
+    const v = clamp(Math.floor((part.def.hh - local.y) * PPS), 0, part.def.h - 1);
+    paintMark(part, u, v, damage >= 20 ? 4 : 2, false, damage >= 20);
+    if (doll.mode !== 'dead') {
+      doll.hp = Math.max(0, doll.hp - damage * doll.damageScale);
+      setMode(doll.hp === 0 ? 'dead' : 'limp');
+    }
+    const force = body.getMass() * knockback;
+    body.applyLinearImpulse(new P.Vec2(dx * force, dy * force), point, true);
+  }
+
+  function swingBat(origin) {
+    playSound('swish', 0.85, 0.9, panFor(origin.x));
+    let nearest = null, point = null, reach = 4.25;
+    for (const part of Object.values(doll.parts)) {
+      const local = part.body.getLocalPoint(origin);
+      const x = clamp(local.x, -part.def.hw, part.def.hw);
+      const y = clamp(local.y, -part.def.hh, part.def.hh);
+      const distance = Math.hypot(x - local.x, y - local.y);
+      if (distance >= reach) continue;
+      nearest = part;
+      point = part.body.getWorldPoint(new P.Vec2(x, y));
+      reach = distance;
+    }
+    if (!nearest) return;
+    const center = nearest.body.getPosition();
+    const dx = origin.x <= center.x ? 0.92 : -0.92;
+    weaponHit(nearest, point, dx, 0.42, 22, 46);
+    playSound('thud', 0.95, 1.14, panFor(point.x));
+    spawnRing(point.x, point.y, 3.1, 0.2, C.armorGold, C.paperHi);
+    for (let i = 0; i < 13; i++) {
+      spawnFx(point.x, point.y, dx * (5 + Math.random() * 22), 2 + Math.random() * 16,
+        0.14 + Math.random() * 0.16, 1 + (i % 3), 'armor', 42);
+    }
+    if (!reducedMotion) shake = Math.max(shake, 2.5);
+  }
+
+  function traceWeapon(from, to) {
+    let hit = null;
+    world.rayCast(from, to, (fixture, point, normal, fraction) => {
+      if (fixture.isSensor()) return -1;
+      hit = { point: new P.Vec2(point.x, point.y), part: fixture.getBody().getUserData() };
+      return fraction;
+    });
+    return hit;
+  }
+
+  function fireWeapon() {
+    if (simTime < fireAt) return;
+    fireAt = simTime + WEAPONS[weapon].interval;
+    weaponKick = 1;
+    const origin = pointerWorld();
+    if (weapon === 'bat') {
+      swingBat(origin);
+      return;
+    }
+    const torso = doll.parts.torso;
+    const target = torso.body.getPosition();
+    const dx = target.x - origin.x, dy = target.y - origin.y;
+    const distance = Math.hypot(dx, dy);
+    const ux = distance > 0.001 ? dx / distance : 1;
+    const uy = distance > 0.001 ? dy / distance : 0;
+    if (weapon === 'rocket') {
+      rockets.push({ x: origin.x, y: origin.y, dx: ux, dy: uy, life: 2.4, trail: 0 });
+      playSound('whoosh', 0.95, 0.7, panFor(origin.x));
+      return;
+    }
+    const hit = torso.body.getFixtureList().testPoint(origin) || distance < 0.001
+      ? { point: target, part: torso }
+      : traceWeapon(origin, target) || { point: target, part: torso };
+    tracers.push({ x: origin.x, y: origin.y, toX: hit.point.x, toY: hit.point.y, life: 0.095 });
+    playElectricZap(panFor(origin.x));
+    for (let i = 0; i < 7; i++) {
+      spawnFx(hit.point.x, hit.point.y, -ux * (2 + Math.random() * 12) + (Math.random() - 0.5) * 9,
+        -uy * (2 + Math.random() * 12) + (Math.random() - 0.5) * 9, 0.15 + Math.random() * 0.13, 2, 'cyber', 14);
+    }
+    if (hit.part && hit.part.doll === doll) weaponHit(hit.part, hit.point, ux, uy, 8, 15);
+  }
+
+  function explodeRocket(point, rocket) {
+    const { x, y } = point;
+    const radius = 9;
+    explosions.push({ x, y, life: 0.56, phase: Math.random() * Math.PI });
+    spawnRing(x, y, radius, 0.38, blastPalette[3], blastPalette[6]);
+    playBoom(panFor(x));
+    if (!reducedMotion) shake = Math.max(shake, 6);
+    for (let i = 0; i < 56; i++) {
+      const angle = i / 56 * Math.PI * 2;
+      const speed = 5 + Math.random() * 27;
+      const smoke = i % 3 === 0;
+      spawnFx(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed,
+        smoke ? 0.6 + Math.random() * 0.45 : 0.22 + Math.random() * 0.32,
+        smoke ? 4 + (i % 5) : 1 + (i % 3), smoke ? 'smoke' : 'magma', smoke ? -3 : 32);
+    }
+    const torso = doll.parts.torso;
+    const center = torso.body.getPosition();
+    const distance = Math.hypot(center.x - x, center.y - y);
+    if (distance >= radius) return;
+    const strength = 1 - distance / radius;
+    const dx = distance > 1 ? (center.x - x) / distance : rocket.dx;
+    weaponHit(torso, center, dx * 0.8, 0.62, 48 * strength, 77 * strength);
+  }
+
+  function updateWeapons(dt) {
+    if (firePointer !== null && weapon !== 'grab' && weapon !== 'bat') fireWeapon();
+    weaponKick = Math.max(0, weaponKick - dt * (weapon === 'bat' ? 4.5 : 9));
+    for (const list of [tracers, explosions]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].life -= dt;
+        if (list[i].life <= 0) list.splice(i, 1);
+      }
+    }
+    const target = doll.parts.torso.body.getPosition();
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.life -= dt;
+      const step = dt * 88;
+      const dx = target.x - r.x, dy = target.y - r.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 0.001) {
+        r.dx = dx / distance;
+        r.dy = dy / distance;
+      }
+      const from = new P.Vec2(r.x, r.y);
+      const travel = Math.min(step, distance);
+      const to = new P.Vec2(r.x + r.dx * travel, r.y + r.dy * travel);
+      const hit = travel > 0.001 ? traceWeapon(from, to) : null;
+      if (hit || distance <= step || r.life <= 0) {
+        explodeRocket(hit ? hit.point : to, r);
+        rockets.splice(i, 1);
+        continue;
+      }
+      r.x = to.x;
+      r.y = to.y;
+      r.trail += dt;
+      if (r.trail >= 0.024) {
+        r.trail = 0;
+        spawnFx(r.x - r.dx, r.y - r.dy, -r.dx * 4, 1 - r.dy * 4, 0.34, 4, 'smoke', -2);
+      }
+    }
+  }
+
+  function drawWeapons() {
+    for (const t of tracers) {
+      drawPixelLine(screenX(t.x), screenY(t.y), screenX(t.toX), screenY(t.toY),
+        t.life > 0.047 ? C.cyberCyanL : C.cyberCyanD, t.life > 0.047 ? 2 : 1);
+      drawDisc(screenX(t.x), screenY(t.y), 2, C.paperHi, C.cyberCyan);
+    }
+    for (const r of rockets) {
+      const x = screenX(r.x), y = screenY(r.y);
+      const tailX = x - r.dx * 10, tailY = y + r.dy * 10;
+      drawPixelLine(x, y, tailX, tailY, blastPalette[0], 5);
+      drawPixelLine(x + 1, y + 1, tailX + 1, tailY + 1, C.armorM, 3);
+      drawDisc(x + r.dx * 2, y - r.dy * 2, 2, blastPalette[3], blastPalette[0]);
+      drawDisc(tailX - r.dx * 3, tailY + r.dy * 3, 2, blastPalette[5], blastPalette[3]);
+    }
+    for (const e of explosions) {
+      const age = 1 - e.life / 0.56;
+      const x = screenX(e.x), y = screenY(e.y);
+      const spread = 8 + age * 33;
+      const hot = age < 0.36;
+      for (let i = 0; i < 9; i++) {
+        const angle = e.phase + i * 2.4;
+        const px = x + Math.round(Math.cos(angle) * spread * (0.5 + (i % 4) * 0.14));
+        const py = y + Math.round(Math.sin(angle) * spread * 0.8 - age * 10);
+        const size = Math.max(1, Math.round((8 + i % 5) * (1 - age * 0.7)));
+        drawDisc(px, py, size, hot ? blastPalette[3] : C.smokeM, hot ? blastPalette[1] : C.smokeD);
+        if (hot) drawDisc(px - 1, py - 2, Math.max(2, size - 4), blastPalette[4], blastPalette[3]);
+      }
+      if (age < 0.52) {
+        const core = 17 * (1 - age);
+        drawDisc(x, y, core, blastPalette[4], blastPalette[2]);
+        drawDisc(x, y - 2, core * 0.72, hot ? blastPalette[6] : blastPalette[5], blastPalette[4]);
+      }
+    }
+    updateWeaponCursor();
+  }
+
+  for (const button of weaponButtons) {
+    button.addEventListener('click', () => {
+      equipWeapon(button.dataset.weapon);
+      unlockAudio();
+      playSound('click', 0.55);
+    });
   }
 
   // ---------------------------------------------------------------- input
@@ -3798,10 +4035,22 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (grab) return;
+    if (grab || firePointer !== null || e.button !== 0) return;
     // This handler runs before the window-level unlock listener, so start audio here for the first grab.
     unlockAudio();
     setPointer(e);
+    if (weapon !== 'grab') {
+      e.preventDefault();
+      window.focus();
+      cursorOnCanvas = true;
+      if (weapon !== 'bat') {
+        firePointer = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+      }
+      fireWeapon();
+      updateWeaponCursor();
+      return;
+    }
     const p = pointerWorld();
     const body = pickPart(p);
     if (!body) return;
@@ -3825,7 +4074,22 @@
     say(noobLine('grab'), 1, 'worried');
   });
 
+  canvas.addEventListener('pointerenter', (e) => {
+    if (firePointer !== null && e.pointerId !== firePointer) return;
+    cursorOnCanvas = true;
+    setPointer(e);
+    updateWeaponCursor();
+  });
+  canvas.addEventListener('pointerleave', () => {
+    cursorOnCanvas = false;
+    updateWeaponCursor();
+  });
   canvas.addEventListener('pointermove', (e) => {
+    if (weapon !== 'grab' && (firePointer === null || e.pointerId === firePointer)) {
+      setPointer(e);
+      cursorOnCanvas = document.elementFromPoint(e.clientX, e.clientY) === canvas;
+      updateWeaponCursor();
+    }
     if (grab && e.pointerId === grabPointer) {
       setPointer(e);
       if (doll && doll.joints.neck && doll.mode !== 'dead') {
@@ -3835,6 +4099,10 @@
   });
 
   const endGrab = (e) => {
+    if (e.pointerId === firePointer) {
+      stopFiring();
+      return;
+    }
     if (e.pointerId !== grabPointer) return;
     const v = doll.parts.torso.body.getLinearVelocity();
     const speed = Math.hypot(v.x, v.y);
@@ -3863,9 +4131,21 @@
   canvas.addEventListener('pointercancel', endGrab);
   canvas.addEventListener('lostpointercapture', endGrab);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('blur', () => {
+    stopFiring();
+    cursorOnCanvas = false;
+    updateWeaponCursor();
+  });
 
   function reset(announce = true) {
     unlockAudio();
+    stopFiring();
+    rockets.length = 0;
+    tracers.length = 0;
+    explosions.length = 0;
+    fxRings.length = 0;
+    fireAt = 0;
+    weaponKick = 0;
     clearStains();
     bloodCount = 0;
     chipCount = 0;
@@ -3876,6 +4156,7 @@
     TRAMP.flex = 0;
     TRAMP.bounceAt = {};
     spawnDoll();
+    hint.textContent = WEAPONS[weapon].hint;
     playSound('cloth', 0.6, 1.1);
     if (announce) say(noobLine('reset'), 0.8, 'happy');
   }
@@ -3966,7 +4247,10 @@
   });
   window.addEventListener('resize', () => { if (infoFor) showNoobInfo(infoFor); });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') hideNoobInfo();
+    if (e.key === 'Escape') {
+      hideNoobInfo();
+      if (weapon !== 'grab') equipWeapon('grab');
+    }
     if (e.code === 'KeyE' && !e.repeat && isDraggingHead() && doll.joints.neck) {
       e.preventDefault();
       ripHeadSpine();
@@ -4040,6 +4324,7 @@
       handleImpacts();
       acc -= STEP;
     }
+    updateWeapons(dt);
     updateAbilities(dt);
     bleed(dt);
     stepBlood(dt);

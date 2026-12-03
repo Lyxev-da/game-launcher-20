@@ -19,9 +19,9 @@
           <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h4v4H5zM6 4h2v1H6zM2 5h2v5H2zM4 5h6v4H4zM10 5h2v5h-2zM4 9h2v4H4zM8 9h2v4H8z"/></svg>
           <span>Noobs</span>
         </button>
-        <button id="tab-guns" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-guns" tabindex="-1">
+        <button id="tab-weapons" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-weapons" tabindex="-1">
           <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h7v1H5zM3 3h11v3H3zM4 6h8v1H4zM5 7h3v1H5zM5 8h2v4H5zM7 8h3v1H7zM9 9h2v1H9z"/></svg>
-          <span>Guns</span>
+          <span>Weapons</span>
         </button>
       </div>
       <div class="ui-sidebar__well">
@@ -131,7 +131,30 @@
             </button>
           </div>
         </div>
-        <div id="panel-guns" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-guns" tabindex="0" hidden></div>
+        <div id="panel-weapons" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-weapons" tabindex="0" hidden>
+          <div class="ui-noob-list" role="group" aria-label="Choose a weapon">
+            <button class="ui-noob-option" type="button" data-weapon="grab" aria-pressed="true">
+              <span class="ui-noob-option__portrait" aria-hidden="true"><svg viewBox="0 0 32 40" fill="currentColor"><path d="M13 10h3v10h2v-4h3v2h3v2h3v10h-2v4H13v-4h-2v-4H8v-4h3v2h2z"/></svg></span>
+              <span class="ui-noob-option__details"><strong>Grab</strong><span>Drag and throw</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="bat" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-bat.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Slugger Bat</strong><span>Click nearby</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="blaster" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-blaster.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Pulse Blaster</strong><span>Hold to fire</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="rocket" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-rocket.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Rocket Launcher</strong><span>Hold to launch</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
     <button id="sidebar-toggle" class="ui-sidebar__tab" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Collapse left menu">
@@ -140,6 +163,7 @@
       </svg>
     </button>
   </aside>
+  <div id="weapon-cursor" aria-hidden="true" hidden><img alt=""></div>
   <div id="noob-tooltip" class="ui-noob-info" role="tooltip" hidden>
     <div class="ui-noob-info__header"><span class="ui-noob-info__eyebrow">Noob Profile</span><strong data-info-name></strong></div>
     <div class="ui-noob-info__stat"><span>Health</span><strong data-info-health></strong></div>
