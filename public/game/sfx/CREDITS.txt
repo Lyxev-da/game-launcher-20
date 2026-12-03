@@ -1,0 +1,85 @@
+Sound effects in this folder are short excerpts of real recordings, trimmed, faded and re-encoded
+to mono MP3. No pitch shifting or synthetic tones are applied at runtime.
+
+== light body contact
+  pat-0, pat-1, pat-2, pat-3, pat-4
+    Smacks And Thwacks (m).wav by BarryTheWhite (CC0) - https://freesound.org/people/BarryTheWhite/sounds/396345/
+
+== body landing on ground
+  thud-0
+    Body falling on the ground 1 by ihitokage (CC0) - https://freesound.org/people/ihitokage/sounds/395331/
+  thud-1
+    Body Fall Over.wav by raubana (CC0) - https://freesound.org/people/raubana/sounds/82027/
+  thud-2
+    Body fall_01.wav by deleted_user_2104797 (CC0) - https://freesound.org/people/deleted_user_2104797/sounds/346695/
+
+== body landing on stone
+  hard-0, hard-1, hard-2, hard-3, hard-4
+    Bodyfall_tile floor.wav by speedygonzo (CC0) - https://freesound.org/people/speedygonzo/sounds/235701/
+
+== heavy body slam
+  slam-0
+    BODY FALL - V HVY - DIRT by leonelmail (CC0) - https://freesound.org/people/leonelmail/sounds/504626/
+  slam-1
+    Body falling to floor.wav by jmdh (CC0) - https://freesound.org/people/jmdh/sounds/181177/
+
+== heavy body slam on stone
+  slamHard-0, slamHard-1, slamHard-2
+    Bodyfall_tile floor.wav by speedygonzo (CC0) - https://freesound.org/people/speedygonzo/sounds/235701/
+
+== bone snap
+  crack-0, crack-1, crack-2, crack-3, crack-4
+    Bone Breaks (celery snaps) by ericnorcross81 (CC0) - https://freesound.org/people/ericnorcross81/sounds/574752/
+
+== bone crunch
+  crunch-0, crunch-1
+    Bones Crushing (celery crushed in hand) by ericnorcross81 (CC0) - https://freesound.org/people/ericnorcross81/sounds/574751/
+
+== flesh tear
+  tear-0, tear-1
+    Gore Tear 1 by MalikArsYasakani (CC0) - https://freesound.org/people/MalikArsYasakani/sounds/814734/
+  tear-2
+    Gore_Physical tear by gowoto (CC0) - https://freesound.org/people/gowoto/sounds/762900/
+
+== light pain grunt
+  gruntLight-0
+    Voice_AdultMale_PainGrunts_02.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547202/
+  gruntLight-1
+    Voice_AdultMale_PainGrunts_06.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547206/
+  gruntLight-2
+    Voice_AdultMale_PainGrunts_05.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547207/
+  gruntLight-3
+    Voice_AdultMale_PainGrunts_09.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547209/
+
+== pain grunt
+  grunt-0
+    Voice_AdultMale_PainGrunts_15.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547198/
+  grunt-1
+    Voice_AdultMale_PainGrunts_01.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547203/
+  grunt-2
+    Voice_AdultMale_PainGrunts_03.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547201/
+  grunt-3
+    Voice_AdultMale_PainGrunts_04.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547200/
+  grunt-4
+    Voice_AdultMale_PainGrunts_16.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547199/
+
+== heavy pain grunt
+  gruntHeavy-0
+    Voice_AdultMale_PainGrunts_10.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547208/
+  gruntHeavy-1
+    Voice_AdultMale_PainGrunts_07.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547205/
+
+== pain scream / death groan
+  scream-0
+    Voice_AdultMale_PainGrunts_08.wav by MrFossy (CC0) - https://freesound.org/people/MrFossy/sounds/547204/
+
+== button click
+  click-0
+    Interface Sounds 1.0 by Kenney (CC0) - https://kenney.nl/assets/interface-sounds
+
+== kept from the earlier set
+  grass-*, wood-*, cloth-*  Kenney Impact Sounds 1.0 / RPG Audio (CC0) - https://kenney.nl
+  swish-*, whoosh-*           Swishes Sound Pack by artisticdude (CC0) - https://opengameart.org/content/swishes-sound-pack
+
+All recordings are Creative Commons Zero (CC0 1.0): http://creativecommons.org/publicdomain/zero/1.0/
+Freesound previews (128 kbps MP3) of the CC0 originals were used as the source files.

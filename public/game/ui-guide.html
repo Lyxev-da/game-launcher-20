@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragdoll Sandbox — Pixel-Art UI Style Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./ui.css">
+<style>
+  /* Guide-page layout only — reusable game UI components live in ui.css */
+  body {
+    background-color: #191d24;
+    background-image: url('./ui/tex-slate-deep.png');
+    background-size: 32px 32px;
+    image-rendering: pixelated;
+    color: var(--ui-text-on-dark);
+  }
+  .guide { max-width: 1020px; margin: 0 auto; padding: var(--ui-space-6) var(--ui-space-5) 64px; }
+  .guide__eyebrow { color: var(--ui-accent); font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 var(--ui-space-2); }
+  .guide__title { font-size: 34px; font-weight: 700; margin: 0 0 var(--ui-space-2); text-shadow: 0 3px 0 var(--ui-ink-deep); }
+  .guide__lede { color: var(--ui-text-muted); font-size: var(--ui-text-md); max-width: 64ch; margin: 0 0 var(--ui-space-6); line-height: 1.6; }
+  .guide__section { margin-bottom: var(--ui-space-6); }
+  .guide__section h2 { font-size: var(--ui-text-sm); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text-on-dark); margin: 0 0 var(--ui-space-3); padding-bottom: var(--ui-space-2); border-bottom: 2px solid var(--ui-ink-deep); box-shadow: 0 2px 0 rgba(115, 131, 152, 0.16); }
+  .guide__row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
+  .guide__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--ui-space-3); }
+  .swatch__chip { height: 52px; border-bottom: 2px solid var(--ui-ink-deep); background-size: 32px 32px; image-rendering: pixelated; }
+  .swatch__meta { padding: 8px 10px; font-size: var(--ui-text-xs); line-height: 1.5; }
+  .swatch__meta b { display: block; color: var(--ui-text-on-dark); letter-spacing: 0.06em; }
+  .swatch__meta span { color: var(--ui-text-muted); }
+  .guide__note { color: var(--ui-text-muted); font-size: var(--ui-text-sm); line-height: 1.6; margin: var(--ui-space-3) 0 0; max-width: 68ch; }
+  .guide__note b { color: var(--ui-text-on-dark); }
+  .type-row { display: flex; align-items: baseline; gap: var(--ui-space-4); padding: 8px 0; border-bottom: 2px solid rgba(17, 20, 25, 0.5); }
+  .type-row .tag { color: var(--ui-text-muted); font-size: var(--ui-text-xs); letter-spacing: 0.1em; width: 120px; flex: none; text-transform: uppercase; }
+  .rules { margin: 0; padding-left: 20px; color: var(--ui-text-muted); font-size: var(--ui-text-md); line-height: 1.85; }
+  .rules b { color: var(--ui-text-on-dark); }
+  .guide__hint-demo { position: static; }
+  .icon-cell { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; }
+  @media (max-width: 640px) { .guide { padding: var(--ui-space-5) var(--ui-space-4) 48px; } .guide__title { font-size: 26px; } }
+</style>
+</head>
+<body>
+<main class="guide">
+  <p class="guide__eyebrow">Ragdoll Sandbox · Pixel-Art Design System</p>
+  <h1 class="guide__title">UI Style Guide</h1>
+  <p class="guide__lede">Crafted 16-bit pixel-art UI system built from <b>2x nearest-neighbor 9-slice frames</b>, <b>seamless 16×16 surface textures</b>, and <b>10×10 pixel-grid icons</b> in <b>ui.css</b> + <b>public/game/ui/</b>. The canvas health plaque and parchment speech bubble mirror the exact same material ramps in <b>game.js</b>.</p>
+
+  <section class="guide__section">
+    <h2>Materials &amp; Surface Textures</h2>
+    <div class="guide__grid">
+      <div class="ui-panel ui-panel--dark"><div class="swatch__chip" style="background-image:url('./ui/tex-slate.png')"></div><div class="swatch__meta"><b>Forged Slate</b><span>tex-slate.png · HUD &amp; dark panels</span></div></div>
+      <div class="ui-panel"><div class="swatch__chip" style="background-image:url('./ui/tex-parchment.png')"></div><div class="swatch__meta" style="color:var(--ui-text)"><b style="color:var(--ui-text)">Aged Parchment</b><span style="color:var(--ui-ink-soft)">tex-parchment.png · light UI &amp; bubbles</span></div></div>
+      <div class="ui-panel ui-panel--dark"><div class="swatch__chip" style="background-image:url('./ui/tex-brass.png')"></div><div class="swatch__meta"><b>Burnished Brass</b><span>tex-brass.png · primary action &amp; rivets</span></div></div>
+      <div class="ui-panel ui-panel--dark"><div class="swatch__chip" style="background-image:url('./ui/tex-crimson.png')"></div><div class="swatch__meta"><b>Forged Crimson</b><span>tex-crimson.png · danger &amp; alerts</span></div></div>
+    </div>
+    <p class="guide__note">No flat solid-color fills: every surface repeats a <b>16×16 pixel-art grain tile at 32×32px (2x)</b> inside a <b>9-slice notched bevel frame</b> with top-left highlight, bottom-right shadow, and shaded corner rivets.</p>
+  </section>
+
+  <section class="guide__section">
+    <h2>Typography</h2>
+    <div class="type-row"><span class="tag">Display · 700</span><span style="font-size:28px;font-weight:700;text-shadow:0 2px 0 #111419">Ragdoll Sandbox</span></div>
+    <div class="type-row"><span class="tag">Title · 700</span><span style="font-size:20px;font-weight:700;letter-spacing:0.1em">INVENTORY</span></div>
+    <div class="type-row"><span class="tag">Body · 500</span><span style="font-size:16px;font-weight:500">He reacts to grabs, hard throws, trampoline launches, and broken limbs.</span></div>
+    <div class="type-row"><span class="tag">Label · 700</span><span style="font-size:14px;font-weight:700;letter-spacing:0.08em">DRAG TO GRAB AND THROW</span></div>
+    <p class="guide__note"><b>Pixelify Sans</b> paired with crisp pixel drop shadows on dark plaques and soft paper catchlights on parchment. In-canvas HUD and speech bubbles use matching 5×9 bitmap glyphs.</p>
+  </section>
+
+  <section class="guide__section">
+    <h2>9-Slice Pixel Buttons</h2>
+    <div class="guide__row">
+      <button class="ui-btn ui-btn--primary" type="button">Primary</button>
+      <button class="ui-btn ui-btn--secondary" type="button">Secondary</button>
+      <button class="ui-btn ui-btn--dark" type="button">Forged Slate</button>
+      <button class="ui-btn ui-btn--danger" type="button">Danger</button>
+      <button class="ui-btn ui-btn--ghost" type="button">Ghost</button>
+    </div>
+    <div class="guide__row" style="margin-top:var(--ui-space-3)">
+      <button class="ui-btn ui-btn--primary ui-btn--sm" type="button">Small</button>
+      <button class="ui-btn ui-btn--primary" type="button">Default</button>
+      <button class="ui-btn ui-btn--primary ui-btn--lg" type="button">Large</button>
+      <button class="ui-btn ui-btn--primary" type="button" disabled>Disabled</button>
+      <button class="ui-btn ui-btn--secondary" type="button" aria-pressed="true">Toggle On</button>
+      <button class="ui-btn ui-btn--secondary" type="button" aria-pressed="false">Toggle Off</button>
+      <button class="ui-btn ui-btn--dark" type="button" aria-pressed="false">Slate Off</button>
+    </div>
+    <div class="guide__row" style="margin-top:var(--ui-space-3)">
+      <button class="ui-btn ui-btn--secondary" type="button" aria-pressed="true">
+        <svg class="ui-btn__icon ui-btn__icon--on" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM7 4h1v2H7zM6 6h1v1H6zM8 2h1v1H8zM9 3h1v4H9zM8 7h1v1H8z"/></svg>
+        <svg class="ui-btn__icon ui-btn__icon--off" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM9 3h1v1H9zM7 4h2v2H7zM6 6h1v1H6zM9 6h1v1H9z"/></svg>
+        <span>SFX ON</span>
+      </button>
+      <button class="ui-btn ui-btn--primary" type="button">
+        <svg class="ui-btn__icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1H6zM2 2h6v1H2zM1 3h2v3H1zM6 3h1v1H6zM7 5h1v1H7zM2 6h2v1H2zM6 6h2v1H6zM3 7h4v1H3z"/></svg>
+        <span>Reset</span>
+      </button>
+      <span class="ui-chip">Parchment</span>
+      <span class="ui-chip ui-chip--dark">Slate</span>
+      <span class="ui-chip ui-chip--accent">Brass</span>
+      <span class="ui-kbd">Space</span>
+    </div>
+    <p class="guide__note">Active presses and <span class="ui-kbd">aria-pressed="false"</span> physically invert the 9-slice bevels (shadow on top-left, highlight on bottom-right) so buttons feel carved into metal and board.</p>
+  </section>
+
+  <section class="guide__section">
+    <h2>10×10 Pixel-Grid Icons (2x Scale)</h2>
+    <div class="guide__row">
+      <span class="ui-chip ui-chip--dark icon-cell"><svg class="ui-icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges"><path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM7 4h1v2H7zM6 6h1v1H6zM8 2h1v1H8zM9 3h1v4H9zM8 7h1v1H8z"/></svg>Sound</span>
+      <span class="ui-chip ui-chip--dark icon-cell"><svg class="ui-icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges"><path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM9 3h1v1H9zM7 4h2v2H7zM6 6h1v1H6zM9 6h1v1H9z"/></svg>Muted</span>
+      <span class="ui-chip ui-chip--dark icon-cell"><svg class="ui-icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v1H6zM2 2h6v1H2zM1 3h2v3H1zM6 3h1v1H6zM7 5h1v1H7zM2 6h2v1H2zM6 6h2v1H6zM3 7h4v1H3z"/></svg>Reset</span>
+      <span class="ui-chip ui-chip--dark icon-cell"><svg class="ui-icon" viewBox="0 0 10 10" fill="#d64148" shape-rendering="crispEdges"><path d="M2 2h2v1H2zM6 2h2v1H6zM1 3h8v2H1zM2 5h6v1H2zM3 6h4v1H3zM4 7h2v1H4z"/><rect x="2" y="3" width="1" height="1" fill="#fff3ee"/></svg>Health</span>
+      <span class="ui-chip ui-chip--dark icon-cell"><svg class="ui-icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h2v1H4zM4 8h2v1H4zM1 4h1v2H1zM8 4h1v2H8zM2 2h1v1H2zM7 2h1v1H7zM2 7h1v1H2zM7 7h1v1H7zM3 3h4v1H3zM3 6h4v1H3zM3 4h1v2H3zM6 4h1v2H6z"/></svg>Settings</span>
+    </div>
+  </section>
+
+  <section class="guide__section">
+    <h2>Carved Panels &amp; Segmented Meters</h2>
+    <div class="guide__grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">
+      <div class="ui-panel">
+        <div class="ui-panel__header"><h3 class="ui-panel__title">Parchment Plaque</h3><span class="ui-chip">Dialog</span></div>
+        <div class="ui-panel__body">
+          <p style="margin:0 0 var(--ui-space-3);font-size:var(--ui-text-md);line-height:1.6">Beveled parchment frame with bronze corner brackets, paper grain, and recessed segmented meter.</p>
+          <div class="ui-meter" role="img" aria-label="Health 80 percent"><div class="ui-meter__fill" style="width:80%"></div></div>
+        </div>
+        <div class="ui-panel__footer">
+          <button class="ui-btn ui-btn--ghost ui-btn--sm" type="button">Cancel</button>
+          <button class="ui-btn ui-btn--primary ui-btn--sm" type="button">Confirm</button>
+        </div>
+      </div>
+      <div class="ui-panel ui-panel--dark">
+        <div class="ui-panel__header"><h3 class="ui-panel__title">Forged Slate Plaque</h3><span class="ui-chip ui-chip--dark">HUD</span></div>
+        <div class="ui-panel__body">
+          <p style="margin:0 0 var(--ui-space-3);font-size:var(--ui-text-md);line-height:1.6">Iron-framed panel with brass corner rivets, slate stipple, and shaded health capsules.</p>
+          <div class="ui-meter ui-meter--warn" role="img" aria-label="Health 50 percent"><div class="ui-meter__fill" style="width:50%"></div></div>
+          <div class="ui-meter ui-meter--danger" style="margin-top:var(--ui-space-2)" role="img" aria-label="Health 20 percent"><div class="ui-meter__fill" style="width:20%"></div></div>
+        </div>
+        <div class="ui-panel__footer">
+          <button class="ui-btn ui-btn--dark ui-btn--sm" type="button">Close</button>
+          <button class="ui-btn ui-btn--primary ui-btn--sm" type="button">Respawn</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:var(--ui-space-4);display:flex;align-items:center;gap:var(--ui-space-4);flex-wrap:wrap">
+      <p class="ui-hint guide__hint-demo"><svg class="ui-hint__pip" viewBox="0 0 5 5" shape-rendering="crispEdges"><rect x="2" y="0" width="1" height="5" fill="#d9a441"/><rect x="1" y="1" width="3" height="3" fill="#ffe793"/><rect x="0" y="2" width="5" height="1" fill="#d9a441"/><rect x="2" y="2" width="1" height="1" fill="#fffdf7"/></svg><span>Drag to grab and throw</span></p>
+      <div class="ui-sidebar" aria-hidden="true" style="position:relative;top:auto;bottom:auto;height:330px;width:300px;margin-right:26px;pointer-events:none">
+        <div class="ui-sidebar__panel">
+          <div class="ui-sidebar__categories">
+            <button class="ui-sidebar__category" type="button" tabindex="-1" aria-selected="true">
+              <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><path d="M5 0h4v4H5zM6 4h2v1H6zM2 5h2v5H2zM4 5h6v4H4zM10 5h2v5h-2zM4 9h2v4H4zM8 9h2v4H8z"/></svg><span>Noobs</span>
+            </button>
+            <button class="ui-sidebar__category" type="button" tabindex="-1" aria-selected="false">
+              <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges"><path d="M5 2h7v1H5zM3 3h11v3H3zM4 6h8v1H4zM5 7h3v1H5zM5 8h2v4H5zM7 8h3v1H7zM9 9h2v1H9z"/></svg><span>Guns</span>
+            </button>
+          </div>
+          <div class="ui-sidebar__well">
+            <div class="ui-noob-list">
+              <button class="ui-noob-option" type="button" tabindex="-1" aria-pressed="true">
+                <span class="ui-noob-option__portrait"><svg viewBox="0 0 32 40" shape-rendering="crispEdges"><path fill="#6b4a0f" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7z"/><path fill="#ffdd52" d="M11 2h10v9H11zM3 14h5v11H3zM24 14h5v11h-5z"/><path fill="#062c4f" d="M8 12h16v14H8z"/><path fill="#1674b4" d="M9 13h14v12H9z"/><path fill="#405519" d="M9 26h7v12H9zM17 26h7v12h-7z"/><path fill="#a4bd47" d="M10 26h5v11h-5zM18 26h5v11h-5z"/></svg></span>
+                <span class="ui-noob-option__details"><strong>Normal Noob</strong><span>100 HP</span></span><span class="ui-noob-option__check"></span>
+              </button>
+              <button class="ui-noob-option" type="button" tabindex="-1" aria-pressed="false">
+                <span class="ui-noob-option__portrait"><svg viewBox="0 0 32 40" shape-rendering="crispEdges"><path fill="#192932" d="M9 0h14v12H9zM2 12h7v14H2zM23 12h7v14h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/><path fill="#637d88" d="M10 1h12v4H10zM9 13h14v11H9zM3 14h5v10H3zM24 14h5v10h-5zM10 27h5v9h-5zM18 27h5v9h-5z"/><path fill="#b8cdd0" d="M11 1h10v1H11zM9 13h11v2H9z"/><path fill="#d0a457" d="M12 3h8v1h-8zM15 20h2v3h-2z"/><path fill="#ffdd52" d="M11 5h10v6H11z"/></svg></span>
+                <span class="ui-noob-option__details"><strong>Armored Noob</strong><span>200 HP</span></span><span class="ui-noob-option__check"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button class="ui-sidebar__tab" type="button" tabindex="-1" aria-label="Sidebar pull-tab demo"><svg class="ui-sidebar__chevron" viewBox="0 0 6 10" fill="currentColor" shape-rendering="crispEdges"><path d="M3 1h2v1H3zM2 2h2v1H2zM1 3h2v1H1zM0 4h2v2H0zM1 6h2v1H1zM2 7h2v1H2zM3 8h2v1H3z"/></svg></button>
+      </div>
+      <div class="ui-noob-info" aria-hidden="true" style="position:relative;top:auto;left:auto;width:248px;max-width:100%;pointer-events:none">
+        <div class="ui-noob-info__header"><span class="ui-noob-info__eyebrow">Noob Profile</span><strong>Armored Noob</strong></div>
+        <div class="ui-noob-info__stat"><span>Health</span><strong>200 HP</strong></div>
+        <div class="ui-noob-info__stat"><span>Defense</span><strong>35% less damage</strong></div>
+        <div class="ui-noob-info__stat"><span>Ability</span><strong>Heavy Plate Armor</strong></div>
+        <p>Helmet, chest plate, guards and greaves. Built to take the hardest hits.</p>
+      </div>
+    </div>
+    <p class="guide__note">The live sidebar is 300px wide on desktop. Each noob is a selectable portrait with a persistent selected state and a shared aged-parchment profile popup on hover/focus. Guns remains an empty tab reserved for future items.</p>
+  </section>
+
+  <section class="guide__section">
+    <h2>Rules for All Future UI</h2>
+    <ul class="rules">
+      <li><b>Every container is a 9-slice pixel frame + texture tile.</b> Never write raw flat CSS borders and solid hex backgrounds for new screens or overlays.</li>
+      <li><b>Preserve the 2x pixel grid.</b> All frames, surface tiles, and 10×10 icons share the exact 2px CSS texel density with <span class="ui-kbd">image-rendering: pixelated</span>.</li>
+      <li><b>Tactile pressed states.</b> Interactive controls swap to inverted bevel sprites and shift 2px on press or toggle-off.</li>
+      <li><b>Canvas &amp; DOM share one craft language.</b> In-canvas HUD plaques and parchment dialog bubbles match the forged-slate and warm-parchment ramps pixel for pixel.</li>
+      <li><b>Categories are tabs.</b> New sidebar sections use accessible tab buttons with a separately labelled content panel. The noob and gun silhouettes stay white against the dark slate background.</li>
+      <li><b>Roster entries explain themselves.</b> A selectable .ui-noob-option previews the character and health; .ui-noob-info shows a contextual profile on hover, keyboard focus or tap.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

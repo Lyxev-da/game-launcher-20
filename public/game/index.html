@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragdoll Sandbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./ui.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" role="img" aria-label="A blocky pixel ragdoll standing in a grassy map with platforms, a pit, a bouncy trampoline and a stone tower. He talks in a pixel speech bubble and reacts with sound effects. He can be dragged and thrown, gets bruised and bleeds on hard impacts, bounces high into the air on the trampoline, and torn-off limbs expose bone at the severed joint."></canvas>
+  <aside id="sidebar" class="ui-sidebar" aria-label="Spawn menu">
+    <div class="ui-sidebar__panel">
+      <div class="ui-sidebar__categories" role="tablist" aria-label="Spawn categories">
+        <button id="tab-noobs" class="ui-sidebar__category" type="button" role="tab" aria-selected="true" aria-controls="panel-noobs" tabindex="0">
+          <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h4v4H5zM6 4h2v1H6zM2 5h2v5H2zM4 5h6v4H4zM10 5h2v5h-2zM4 9h2v4H4zM8 9h2v4H8z"/></svg>
+          <span>Noobs</span>
+        </button>
+        <button id="tab-guns" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-guns" tabindex="-1">
+          <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h7v1H5zM3 3h11v3H3zM4 6h8v1H4zM5 7h3v1H5zM5 8h2v4H5zM7 8h3v1H7zM9 9h2v1H9z"/></svg>
+          <span>Guns</span>
+        </button>
+      </div>
+      <div class="ui-sidebar__well">
+        <div id="panel-noobs" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-noobs" tabindex="0">
+          <div class="ui-noob-list" role="group" aria-label="Choose a noob">
+            <button class="ui-noob-option" type="button" data-noob="normal" aria-pressed="true" aria-label="Select Normal Noob, 100 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#6b4a0f" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7z"/>
+                  <path fill="#ffdd52" d="M11 2h10v9H11zM3 14h5v11H3zM24 14h5v11h-5z"/>
+                  <path fill="#fff08a" d="M12 2h7v2h-7zM3 14h2v8H3zM24 14h2v8h-2z"/>
+                  <path fill="#5d400e" d="M13 5h1v2h-1zM18 5h1v2h-1zM14 8h4v1h-4z"/>
+                  <path fill="#062c4f" d="M8 12h16v14H8z"/>
+                  <path fill="#1674b4" d="M9 13h14v12H9z"/>
+                  <path fill="#3995ce" d="M9 13h3v11H9z"/>
+                  <path fill="#405519" d="M9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#a4bd47" d="M10 26h5v11h-5zM18 26h5v11h-5z"/>
+                  <path fill="#c7da70" d="M10 26h2v9h-2zM18 26h2v9h-2z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Normal Noob</strong><span>100 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="armored" aria-pressed="false" aria-label="Select Armored Noob, 200 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#192932" d="M9 0h14v12H9zM2 12h7v14H2zM23 12h7v14h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#637d88" d="M10 1h12v4H10zM9 13h14v11H9zM3 14h5v10H3zM24 14h5v10h-5zM10 27h5v9h-5zM18 27h5v9h-5z"/>
+                  <path fill="#b8cdd0" d="M11 1h10v1H11zM9 13h11v2H9zM10 15h2v8h-2zM3 14h2v6H3zM24 14h2v6h-2zM10 27h2v7h-2zM18 27h2v7h-2z"/>
+                  <path fill="#d0a457" d="M12 3h8v1h-8zM15 20h2v3h-2zM4 23h4v1H4zM24 23h4v1h-4zM12 34h2v1h-2zM20 34h2v1h-2z"/>
+                  <path fill="#ffdd52" d="M11 5h10v6H11zM4 25h4v1H4zM24 25h4v1h-4z"/>
+                  <path fill="#5d400e" d="M13 6h1v2h-1zM18 6h1v2h-1zM14 9h4v1h-4z"/>
+                  <path fill="#304753" d="M10 37h5v1h-5zM18 37h5v1h-5z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Armored Noob</strong><span>200 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="cyber" aria-pressed="false" aria-label="Select Cyber Noob, 140 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#0f1620" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#32455c" d="M11 2h10v9H11zM9 13h14v12H9zM3 14h5v11H3zM24 14h5v11h-5zM10 27h5v10h-5zM18 27h5v10h-5z"/>
+                  <path fill="#5b7694" d="M11 2h8v2h-8zM9 13h11v2H9zM3 14h3v2H3zM24 14h3v2h-3z"/>
+                  <path fill="#00e5ff" d="M11 5h10v2H11zM13 16h6v6h-6zM4 18h3v3H4zM25 18h3v3h-3zM11 31h3v2h-3zM19 31h3v2h-3z"/>
+                  <path fill="#b3ffff" d="M12 5h4v1h-4zM15 18h2v2h-2z"/>
+                  <path fill="#1e2b3c" d="M13 9h6v1h-6zM9 23h14v2H9z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Cyber Noob</strong><span>140 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="ninja" aria-pressed="false" aria-label="Select Ninja Noob, 90 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#0d0e15" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#2a2f44" d="M11 2h10v9H11zM9 13h14v12H9zM3 14h5v11H3zM24 14h5v11h-5zM10 27h5v9h-5zM18 27h5v9h-5z"/>
+                  <path fill="#c8202a" d="M10 3h12v2H10zM11 13h3v3h-3zM14 16h4v3h-4zM18 19h4v3h-4zM9 22h14v2H9zM3 22h5v2H3zM24 22h5v2h-5z"/>
+                  <path fill="#f05158" d="M11 3h6v1h-6z"/>
+                  <path fill="#7c849e" d="M14 3h4v2h-4zM3 17h5v1H3zM24 17h5v1h-5zM10 30h5v1h-5zM18 30h5v1h-5z"/>
+                  <path fill="#ffdd52" d="M12 5h8v2h-8z"/>
+                  <path fill="#5d400e" d="M13 5h1v2h-1zM18 5h1v2h-1z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Ninja Noob</strong><span>90 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="slime" aria-pressed="false" aria-label="Select Slime Noob, 130 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#164a1c" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#48be44" d="M11 2h10v9H11zM9 13h14v12H9zM3 14h5v11H3zM24 14h5v11h-5zM10 27h5v10h-5zM18 27h5v10h-5z"/>
+                  <path fill="#88f266" d="M11 2h7v2h-7zM9 13h9v2H9zM3 14h3v3H3zM24 14h3v3h-3zM10 27h3v3h-3z"/>
+                  <path fill="#e6ffd1" d="M12 2h3v2h-3zM10 14h4v2h-4zM4 15h2v2H4z"/>
+                  <path fill="#28782d" d="M13 16h6v6h-6zM4 20h2v2H4zM26 20h2v2h-2z"/>
+                  <path fill="#164a1c" d="M13 5h1v2h-1zM18 5h1v2h-1zM14 8h4v1h-4zM14 17h4v4h-4z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Slime Noob</strong><span>130 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="magma" aria-pressed="false" aria-label="Select Magma Noob, 150 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#1a0e12" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#523135" d="M11 2h10v9H11zM9 13h14v12H9zM3 14h5v11H3zM24 14h5v11h-5zM10 27h5v10h-5zM18 27h5v10h-5z"/>
+                  <path fill="#e64818" d="M12 2h2v2h-2zM18 3h2v2h-2zM10 14h3v3h-3zM19 14h3v3h-3zM12 15h8v8h-8zM4 18h3v3H4zM25 18h3v3h-3zM11 31h3v4h-3zM19 31h3v4h-3z"/>
+                  <path fill="#ffa424" d="M13 16h6v6h-6zM14 9h4v1h-4zM5 19h1v2H5zM26 19h1v2h-1z"/>
+                  <path fill="#fff099" d="M13 5h1v2h-1zM18 5h1v2h-1zM15 18h2v2h-2z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Magma Noob</strong><span>150 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-noob="ghost" aria-pressed="false" aria-label="Select Ghost Noob, 80 health">
+              <span class="ui-noob-option__portrait" aria-hidden="true">
+                <svg viewBox="0 0 32 40" shape-rendering="crispEdges">
+                  <path fill="#24425c" d="M10 1h12v11H10zM2 13h7v13H2zM23 13h7v13h-7zM8 12h16v14H8zM9 26h7v12H9zM17 26h7v12h-7z"/>
+                  <path fill="#c9f0ff" d="M11 2h10v9H11zM9 13h14v11H9zM3 14h5v10H3zM24 14h5v10h-5zM10 27h5v9h-5zM18 27h5v9h-5z"/>
+                  <path fill="#f0fcff" d="M12 2h7v3h-7zM10 14h4v3h-4zM14 17h4v4h-4z"/>
+                  <path fill="#5a95b3" d="M9 24h14v2H9zM3 24h5v2H3zM24 24h5v2h-5zM10 36h5v2h-5zM18 36h5v2h-5z"/>
+                  <path fill="#102536" d="M13 5h2v2h-2zM17 5h2v2h-2zM14 8h4v2h-4z"/>
+                </svg>
+              </span>
+              <span class="ui-noob-option__details"><strong>Ghost Noob</strong><span>80 HP</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div id="panel-guns" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-guns" tabindex="0" hidden></div>
+      </div>
+    </div>
+    <button id="sidebar-toggle" class="ui-sidebar__tab" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Collapse left menu">
+      <svg class="ui-sidebar__chevron" viewBox="0 0 6 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M3 1h2v1H3zM2 2h2v1H2zM1 3h2v1H1zM0 4h2v2H0zM1 6h2v1H1zM2 7h2v1H2zM3 8h2v1H3z"/>
+      </svg>
+    </button>
+  </aside>
+  <div id="noob-tooltip" class="ui-noob-info" role="tooltip" hidden>
+    <div class="ui-noob-info__header"><span class="ui-noob-info__eyebrow">Noob Profile</span><strong data-info-name></strong></div>
+    <div class="ui-noob-info__stat"><span>Health</span><strong data-info-health></strong></div>
+    <div class="ui-noob-info__stat"><span>Defense</span><strong data-info-defense></strong></div>
+    <div class="ui-noob-info__stat"><span>Ability</span><strong data-info-ability></strong></div>
+    <p data-info-description></p>
+  </div>
+  <div class="ui-toolbar" role="toolbar" aria-label="Game controls">
+    <button id="sound" class="ui-btn ui-btn--secondary" type="button" aria-pressed="true" aria-label="Toggle sound effects">
+      <svg class="ui-btn__icon ui-btn__icon--on" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM7 4h1v2H7zM6 6h1v1H6zM8 2h1v1H8zM9 3h1v4H9zM8 7h1v1H8z"/>
+      </svg>
+      <svg class="ui-btn__icon ui-btn__icon--off" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M1 4h2v2H1zM3 3h1v4H3zM4 2h1v6H4zM6 3h1v1H6zM9 3h1v1H9zM7 4h2v2H7zM6 6h1v1H6zM9 6h1v1H9z"/>
+      </svg>
+      <span data-ui-label>SFX ON</span>
+    </button>
+    <button id="reset" class="ui-btn ui-btn--primary" type="button" aria-label="Reset the ragdoll">
+      <svg class="ui-btn__icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M6 1h1v1H6zM2 2h6v1H2zM1 3h2v3H1zM6 3h1v1H6zM7 5h1v1H7zM2 6h2v1H2zM6 6h2v1H6zM3 7h4v1H3z"/>
+      </svg>
+      <span>Reset</span>
+    </button>
+  </div>
+  <p id="hint" class="ui-hint" aria-live="polite"><svg class="ui-hint__pip" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1" height="5" fill="#d9a441"/><rect x="1" y="1" width="3" height="3" fill="#ffe793"/><rect x="0" y="2" width="5" height="1" fill="#d9a441"/><rect x="2" y="2" width="1" height="1" fill="#fffdf7"/></svg><span data-ui-hint-text>Drag to grab and throw</span></p>
+  <p id="voice" class="ui-sr-only" aria-live="polite"></p>
+</main>
+
+<script src="./planck.min.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

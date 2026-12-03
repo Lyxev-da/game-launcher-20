@@ -136,6 +136,7 @@ export default {
   plugins: strict.plugins,
   jsPlugins: strict.jsPlugins,
   ignorePatterns: [
+    "public/game/**",
     "dist/**",
     ".output/**",
     ".vinxi/**",

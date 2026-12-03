@@ -52,3 +52,5 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+
+- `public/game/` is the uploaded Ragdoll Sandbox (plain JS, served as static files) shown full-screen via an iframe on `/`; it is excluded from lint because it is imported third-party game code.
