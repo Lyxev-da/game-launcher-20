@@ -11,7 +11,7 @@
 </head>
 <body>
 <main id="stage">
-  <canvas id="game" role="img" aria-label="A blocky pixel ragdoll standing in a grassy map with platforms, a pit, a bouncy trampoline and a stone tower. He talks in a pixel speech bubble and reacts with sound effects. He can be dragged and thrown, gets bruised and bleeds on hard impacts, bounces high into the air on the trampoline, and torn-off limbs expose bone at the severed joint."></canvas>
+  <canvas id="game" role="img" aria-label="Pixel-art industrial physics playground with a ragdoll, a launch pad, a pit, platforms and a tower. Drag the ragdoll and props, or choose tools from the sidebar."></canvas>
   <aside id="sidebar" class="ui-sidebar" aria-label="Spawn menu">
     <div class="ui-sidebar__panel">
       <div class="ui-sidebar__categories" role="tablist" aria-label="Spawn categories">
@@ -19,9 +19,13 @@
           <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h4v4H5zM6 4h2v1H6zM2 5h2v5H2zM4 5h6v4H4zM10 5h2v5h-2zM4 9h2v4H4zM8 9h2v4H8z"/></svg>
           <span>Noobs</span>
         </button>
-        <button id="tab-guns" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-guns" tabindex="-1">
+        <button id="tab-weapons" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-weapons" tabindex="-1">
           <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h7v1H5zM3 3h11v3H3zM4 6h8v1H4zM5 7h3v1H5zM5 8h2v4H5zM7 8h3v1H7zM9 9h2v1H9z"/></svg>
-          <span>Guns</span>
+          <span>Weapons</span>
+        </button>
+        <button id="tab-props" class="ui-sidebar__category" type="button" role="tab" aria-selected="false" aria-controls="panel-props" tabindex="-1">
+          <svg class="ui-sidebar__category-icon" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M1 2h12v10H1zm2 2v6h8V4zM3 4h2v2H3zm2 2h2v2H5zm2 2h2v2H7zm2 2h2v1H9z"/></svg>
+          <span>Props</span>
         </button>
       </div>
       <div class="ui-sidebar__well">
@@ -129,9 +133,48 @@
               <span class="ui-noob-option__details"><strong>Ghost Noob</strong><span>80 HP</span></span>
               <span class="ui-noob-option__check" aria-hidden="true"></span>
             </button>
+            <button id="custom-noob" class="ui-noob-option" type="button" data-noob="custom" aria-pressed="false" hidden>
+              <span class="ui-noob-option__portrait" aria-hidden="true"><canvas width="58" height="64"></canvas></span>
+              <span class="ui-noob-option__details"><strong data-custom-name>Custom Noob</strong><span data-custom-hp></span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
           </div>
         </div>
-        <div id="panel-guns" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-guns" tabindex="0" hidden></div>
+        <div id="panel-weapons" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-weapons" tabindex="0" hidden>
+          <div class="ui-noob-list" role="group" aria-label="Choose a weapon">
+            <button class="ui-noob-option" type="button" data-weapon="grab" aria-pressed="true">
+              <span class="ui-noob-option__portrait" aria-hidden="true"><svg viewBox="0 0 32 40" fill="currentColor"><path d="M13 10h3v10h2v-4h3v2h3v2h3v10h-2v4H13v-4h-2v-4H8v-4h3v2h2z"/></svg></span>
+              <span class="ui-noob-option__details"><strong>Grab</strong><span>Drag and throw</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="bat" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-bat.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Slugger Bat</strong><span>Click nearby</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="blaster" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-blaster.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Pulse Blaster</strong><span>Hold to fire</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+            <button class="ui-noob-option" type="button" data-weapon="rocket" aria-pressed="false">
+              <span class="ui-noob-option__portrait"><img src="./ui/weapon-rocket.svg" alt=""></span>
+              <span class="ui-noob-option__details"><strong>Rocket Launcher</strong><span>Hold to launch</span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div id="panel-props" class="ui-sidebar__content ui-props" role="tabpanel" aria-labelledby="tab-props" tabindex="0" hidden>
+          <div class="ui-props__tools">
+            <span>OBJECTS <output id="prop-count">0 / 48</output></span>
+            <div>
+              <button type="button" id="prop-grab">Grab</button>
+              <button type="button" data-prop-tool="remove" aria-pressed="false">Remove</button>
+              <button type="button" id="clear-props" disabled>Clear all</button>
+            </div>
+          </div>
+          <div id="prop-catalog" class="ui-noob-list" role="group" aria-label="Choose a prop to place"></div>
+        </div>
       </div>
     </div>
     <button id="sidebar-toggle" class="ui-sidebar__tab" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Collapse left menu">
@@ -140,6 +183,7 @@
       </svg>
     </button>
   </aside>
+  <div id="weapon-cursor" aria-hidden="true" hidden><img alt=""></div>
   <div id="noob-tooltip" class="ui-noob-info" role="tooltip" hidden>
     <div class="ui-noob-info__header"><span class="ui-noob-info__eyebrow">Noob Profile</span><strong data-info-name></strong></div>
     <div class="ui-noob-info__stat"><span>Health</span><strong data-info-health></strong></div>
@@ -157,18 +201,31 @@
       </svg>
       <span data-ui-label>SFX ON</span>
     </button>
+    <button id="slow-motion" class="ui-btn ui-btn--secondary" type="button" aria-pressed="false"><span>Slow-mo</span></button>
     <button id="reset" class="ui-btn ui-btn--primary" type="button" aria-label="Reset the ragdoll">
       <svg class="ui-btn__icon" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
         <path d="M6 1h1v1H6zM2 2h6v1H2zM1 3h2v3H1zM6 3h1v1H6zM7 5h1v1H7zM2 6h2v1H2zM6 6h2v1H6zM3 7h4v1H3z"/>
       </svg>
       <span>Reset</span>
     </button>
+    <div class="ui-studio-launchers" role="group" aria-label="Character editors">
+      <button id="open-pose-studio" class="ui-btn ui-btn--dark" type="button" aria-haspopup="dialog" aria-controls="pose-studio">
+        <svg class="ui-btn__icon" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M1 2h10v1H1zM1 9h10v1H1zM1 5h3v2H1zM5 4h2v4H5zM8 5h3v2H8z"/></svg><span>Timeline</span>
+      </button>
+      <button id="open-noob-workshop" class="ui-btn ui-btn--dark" type="button" aria-haspopup="dialog" aria-controls="noob-workshop">
+        <svg class="ui-btn__icon" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M4 1h4v4H4zM2 6h8v3H8v2H7V9H5v2H4V9H2zm3-4v1h2V2z" fill-rule="evenodd"/></svg><span>Create Noob</span>
+      </button>
+    </div>
   </div>
-  <p id="hint" class="ui-hint" aria-live="polite"><svg class="ui-hint__pip" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1" height="5" fill="#d9a441"/><rect x="1" y="1" width="3" height="3" fill="#ffe793"/><rect x="0" y="2" width="5" height="1" fill="#d9a441"/><rect x="2" y="2" width="1" height="1" fill="#fffdf7"/></svg><span data-ui-hint-text>Drag to grab and throw</span></p>
+  <dialog id="pose-studio" class="studio-dialog"></dialog>
+  <dialog id="noob-workshop" class="studio-dialog"></dialog>
+  <p id="hint" class="ui-hint" aria-live="polite"><svg class="ui-hint__pip" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1" height="5" fill="#d9a441"/><rect x="1" y="1" width="3" height="3" fill="#ffe793"/><rect x="0" y="2" width="5" height="1" fill="#d9a441"/><rect x="2" y="2" width="1" height="1" fill="#fffdf7"/></svg><span data-ui-hint-text>Drag to grab and throw · Props to build</span></p>
   <p id="voice" class="ui-sr-only" aria-live="polite"></p>
 </main>
 
 <script src="./planck.min.js"></script>
+<script src="./pose-studio.js"></script>
+<script src="./noob-workshop.js"></script>
 <script src="./game.js"></script>
 </body>
 </html>
