@@ -473,7 +473,39 @@
       },
     },
   };
-  let selectedNoob = 'normal';
+  let selectedNoob = 'normal', customNoob = null;
+  const CUSTOM_VOICE_RATES = { normal: 1, armored: 0.79, cyber: 0.91, ninja: 1.14, slime: 1.27, magma: 0.72, ghost: 1.38 };
+
+  function outfitKey(config, id) {
+    const slot = id === 'head' || id === 'torso' ? id : id.includes('Arm') ? 'arms' : 'legs';
+    return config.appearance[slot];
+  }
+
+  function outfitTexture(key, id, config = null, face = 'happy', mouthOpen = false) {
+    const style = config ? outfitKey(config, id) : key;
+    const base = id === 'head' ? headBase(face, mouthOpen) : PART_DEFS[id].base();
+    return variantBase(style, id, base, face, mouthOpen);
+  }
+
+  function noobProfile(key) {
+    if (key !== 'custom') return NOOB_TYPES[key];
+    if (!customNoob) return null;
+    const messages = { ...(NOOB_TYPES[customNoob.voice] || NOOB_TYPES.normal).messages };
+    for (const [event, line] of Object.entries(customNoob.lines)) {
+      if (line) messages[event] = [line];
+    }
+    return {
+      ...NOOB_TYPES.normal,
+      name: customNoob.name,
+      maxHp: customNoob.maxHp,
+      damageScale: 1 - customNoob.defense / 100,
+      dismemberForce: Math.round(52 * (1 + customNoob.defense / 100)),
+      defense: customNoob.defense > 0 ? `${customNoob.defense}% protection` : 'None',
+      ability: 'Custom Loadout',
+      description: 'Built in the Noob Workshop. Outfit pieces are cosmetic; health and protection come from your settings.',
+      messages,
+    };
+  }
 
   function variantBase(variantKey, id, base, face = 'happy', mouthOpen = false) {
     if (variantKey === 'normal') return base;
@@ -1135,8 +1167,9 @@
     shurikens.length = 0;
     afterimages.length = 0;
 
-    const variant = NOOB_TYPES[selectedNoob];
-    const fresh = { parts: {}, joints: {}, mass: 0, hp: variant.maxHp, maxHp: variant.maxHp,
+    const variant = noobProfile(selectedNoob);
+    const custom = selectedNoob === 'custom' ? customNoob : null;
+    const fresh = { parts: {}, joints: {}, mass: 0, hp: variant.maxHp, maxHp: variant.maxHp, custom,
       damageScale: variant.damageScale, dismemberForce: variant.dismemberForce,
       gravityScale: variant.gravityScale, recoverScale: variant.recoverScale,
       bounceBoost: variant.bounceBoost, fluid: variant.fluid, armored: variant.armored,
@@ -1162,7 +1195,8 @@
         filterCategoryBits: 0x0002,
         filterMaskBits: 0x0007,
       });
-      const base = variantBase(selectedNoob, id, def.base(), 'happy', false);
+      const style = custom ? outfitKey(custom, id) : selectedNoob;
+      const base = outfitTexture(selectedNoob, id, custom);
       const part = {
         id, def, body, doll: fresh, base,
         marks: new Uint8Array(def.w * def.h),
@@ -1170,7 +1204,7 @@
         tornSprite: null,
         tex: { w: def.w, h: def.h, d: base.slice() },
         skin: def.ramp === 'skin',
-        outline: variant.outline || RAMP[def.ramp].o,
+        outline: NOOB_TYPES[style].outline || RAMP[def.ramp].o,
         wounds: [],
         lastHit: -1,
       };
@@ -1539,8 +1573,7 @@
 
   function refreshHead() {
     const head = doll.parts.head;
-    const base = headBase(doll.face, doll.mouthOpen);
-    head.base = variantBase(doll.variant, 'head', base, doll.face, doll.mouthOpen);
+    head.base = outfitTexture(doll.variant, 'head', doll.custom, doll.face, doll.mouthOpen);
     compose(head);
   }
 
@@ -1701,7 +1734,9 @@
     if (!actx || muted) return false;
     const now = actx.currentTime;
     if (!force && now - lastVoice < 0.7) return false;
-    const ok = playSound(name, gain, rate, panFor(doll.parts.head.body.getPosition().x), delay);
+    if (doll.custom?.voice === 'quiet') return false;
+    const pitch = doll.custom ? doll.custom.pitch * CUSTOM_VOICE_RATES[doll.custom.voice] : 1;
+    const ok = playSound(name, gain, rate * pitch, panFor(doll.parts.head.body.getPosition().x), delay);
     if (ok) lastVoice = now + delay;
     return ok;
   }
@@ -1958,9 +1993,21 @@
   function wrapText(text, maxWidth) {
     const lines = [];
     let cur = '';
-    for (const word of text.split(' ')) {
+    for (const word of text.trim().toUpperCase().split(/\s+/)) {
       const next = cur ? cur + ' ' + word : word;
-      if (cur && textWidth(next) > maxWidth) { lines.push(cur); cur = word; } else cur = next;
+      if (textWidth(next) <= maxWidth) {
+        cur = next;
+        continue;
+      }
+      if (cur) lines.push(cur);
+      cur = '';
+      for (const ch of word) {
+        if (cur && textWidth(cur + ch) > maxWidth) {
+          lines.push(cur);
+          cur = '';
+        }
+        cur += ch;
+      }
     }
     if (cur) lines.push(cur);
     return lines;
@@ -3645,9 +3692,10 @@
       if (item.cap) {
         if (!doll.joints[item.cap]) continue;
         const a = doll.joints[item.cap].getAnchorA();
+        const style = doll.custom ? NOOB_TYPES[doll.custom.appearance[item.ramp === 'pants' ? 'legs' : 'arms']] : doll;
         drawDisc(screenX(a.x), screenY(a.y), 5,
-          doll.capM || RAMP[item.ramp].m,
-          doll.capO || RAMP[item.ramp].o);
+          style.capM || RAMP[item.ramp].m,
+          style.capO || RAMP[item.ramp].o);
       } else {
         if (item.part === 'head') drawSpine();
         const part = doll.parts[item.part];
@@ -4551,7 +4599,7 @@
 
   function showNoobInfo(button) {
     if (stage.classList.contains('is-sidebar-collapsed') || document.getElementById('panel-noobs').hidden) return;
-    const variant = NOOB_TYPES[button.dataset.noob];
+    const variant = noobProfile(button.dataset.noob);
     if (!variant) return;
     if (infoFor && infoFor !== button) infoFor.removeAttribute('aria-describedby');
     infoFor = button;
@@ -4581,14 +4629,18 @@
     noobInfo.style.top = `${top}px`;
   }
 
-  function selectNoob(button) {
-    if (!NOOB_TYPES[button.dataset.noob]) return;
-    selectedNoob = button.dataset.noob;
-    for (const item of noobButtons) item.setAttribute('aria-pressed', String(item === button));
+  function activateNoob(key) {
+    if (!noobProfile(key)) return;
+    selectedNoob = key;
+    for (const item of noobButtons) item.setAttribute('aria-pressed', String(item.dataset.noob === key));
     reset(false);
     say(noobLine('spawn'), 1.2, 'happy');
-    showNoobInfo(button);
     playSound('click', 0.55);
+  }
+
+  function selectNoob(button) {
+    activateNoob(button.dataset.noob);
+    showNoobInfo(button);
   }
 
   for (const button of noobButtons) {
@@ -4607,6 +4659,7 @@
   });
   window.addEventListener('resize', () => { if (infoFor) showNoobInfo(infoFor); });
   window.addEventListener('keydown', (e) => {
+    if (editorIsOpen()) return;
     if (e.key === 'Escape') {
       hideNoobInfo();
       if (weapon !== 'grab' || propTool !== null) equipWeapon('grab');
@@ -4662,6 +4715,89 @@
     window.addEventListener(type, unlockAudio, { passive: true });
   }
 
+  // ---------------------------------------------------------------- character editors
+
+  function paintWorkshopPreview(surface, config) {
+    const ctx = surface.getContext('2d');
+    const { width, height } = surface;
+    const image = ctx.createImageData(width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    const scale = Math.min((width - 6) / 4, (height - 6) / 5.2);
+    const centerX = width / 2, centerY = height / 2 - scale * 0.4;
+    for (const item of DRAW) {
+      if (item.cap) continue;
+      const id = item.part, def = PART_DEFS[id];
+      const tex = outfitTexture('custom', id, config);
+      const left = Math.round(centerX + (def.x - def.hw) * scale);
+      const top = Math.round(centerY - (def.y + def.hh) * scale);
+      const right = Math.round(centerX + (def.x + def.hw) * scale);
+      const bottom = Math.round(centerY - (def.y - def.hh) * scale);
+      for (let y = top; y < bottom; y++) {
+        const row = Math.floor((y - top) * def.h / (bottom - top)) * def.w;
+        for (let x = left; x < right; x++) {
+          const color = tex[row + Math.floor((x - left) * def.w / (right - left))];
+          if (color) pixels[y * width + x] = color;
+        }
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  function studioCharacter() {
+    const key = selectedNoob;
+    const config = key === 'custom' ? customNoob : null;
+    const textures = Object.fromEntries(Object.keys(PART_DEFS).map((id) => [id, outfitTexture(key, id, config)]));
+    return { key, name: noobProfile(key).name, textures };
+  }
+
+  const poseDialog = document.getElementById('pose-studio');
+  const workshopDialog = document.getElementById('noob-workshop');
+  const customCard = document.getElementById('custom-noob');
+  const editorIsOpen = () => poseDialog.open || workshopDialog.open;
+
+  function updateCustomCard(config) {
+    customNoob = config;
+    if (!config) return;
+    customCard.querySelector('[data-custom-name]').textContent = config.name;
+    customCard.querySelector('[data-custom-hp]').textContent = `${config.maxHp} HP · Workshop`;
+    paintWorkshopPreview(customCard.querySelector('canvas'), config);
+    customCard.hidden = false;
+  }
+
+  function previewCustomVoice(config) {
+    if (config.voice === 'quiet') return false;
+    unlockAudio();
+    return playSound('gruntLight', 0.95, config.pitch * CUSTOM_VOICE_RATES[config.voice]);
+  }
+
+  function openEditor(editor) {
+    if (editorIsOpen()) return;
+    stopFiring();
+    if (grab) releaseGrab();
+    hideNoobInfo();
+    cursorOnCanvas = false;
+    updateWeaponCursor();
+    unlockAudio();
+    playSound('click', 0.55);
+    editor.open();
+  }
+
+  const studio = window.createPoseStudio({ dialog: poseDialog, parts: PART_DEFS, joints: JOINT_DEFS, draw: DRAW, activeCharacter: studioCharacter });
+  const workshop = window.createNoobWorkshop({
+    dialog: workshopDialog,
+    presets: Object.entries(NOOB_TYPES).map(([key, variant]) => ({ key, name: variant.name, maxHp: variant.maxHp })),
+    renderPreview: paintWorkshopPreview,
+    deploy(config) {
+      updateCustomCard(config);
+      selectSidebarTab(document.getElementById('tab-noobs'));
+      activateNoob('custom');
+    },
+    previewVoice: previewCustomVoice,
+  });
+  updateCustomCard(workshop.getSaved());
+  document.getElementById('open-pose-studio').addEventListener('click', () => openEditor(studio));
+  document.getElementById('open-noob-workshop').addEventListener('click', () => openEditor(workshop));
+
   // ---------------------------------------------------------------- loop
 
   buildMap();
@@ -4678,6 +4814,11 @@
     const elapsed = Math.min(0.05, (now - last) / 1000);
     const dt = elapsed * (slowMotion ? 0.3 : 1);
     last = now;
+    if (editorIsOpen()) {
+      acc = 0;
+      requestAnimationFrame(frame);
+      return;
+    }
     if (clearPropsUntil > 0 && now > clearPropsUntil) disarmClearProps();
     acc += dt;
     while (acc >= STEP) {

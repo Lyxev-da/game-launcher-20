@@ -133,6 +133,11 @@
               <span class="ui-noob-option__details"><strong>Ghost Noob</strong><span>80 HP</span></span>
               <span class="ui-noob-option__check" aria-hidden="true"></span>
             </button>
+            <button id="custom-noob" class="ui-noob-option" type="button" data-noob="custom" aria-pressed="false" hidden>
+              <span class="ui-noob-option__portrait" aria-hidden="true"><canvas width="58" height="64"></canvas></span>
+              <span class="ui-noob-option__details"><strong data-custom-name>Custom Noob</strong><span data-custom-hp></span></span>
+              <span class="ui-noob-option__check" aria-hidden="true"></span>
+            </button>
           </div>
         </div>
         <div id="panel-weapons" class="ui-sidebar__content" role="tabpanel" aria-labelledby="tab-weapons" tabindex="0" hidden>
@@ -203,12 +208,24 @@
       </svg>
       <span>Reset</span>
     </button>
+    <div class="ui-studio-launchers" role="group" aria-label="Character editors">
+      <button id="open-pose-studio" class="ui-btn ui-btn--dark" type="button" aria-haspopup="dialog" aria-controls="pose-studio">
+        <svg class="ui-btn__icon" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M1 2h10v1H1zM1 9h10v1H1zM1 5h3v2H1zM5 4h2v4H5zM8 5h3v2H8z"/></svg><span>Timeline</span>
+      </button>
+      <button id="open-noob-workshop" class="ui-btn ui-btn--dark" type="button" aria-haspopup="dialog" aria-controls="noob-workshop">
+        <svg class="ui-btn__icon" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M4 1h4v4H4zM2 6h8v3H8v2H7V9H5v2H4V9H2zm3-4v1h2V2z" fill-rule="evenodd"/></svg><span>Create Noob</span>
+      </button>
+    </div>
   </div>
+  <dialog id="pose-studio" class="studio-dialog"></dialog>
+  <dialog id="noob-workshop" class="studio-dialog"></dialog>
   <p id="hint" class="ui-hint" aria-live="polite"><svg class="ui-hint__pip" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1" height="5" fill="#d9a441"/><rect x="1" y="1" width="3" height="3" fill="#ffe793"/><rect x="0" y="2" width="5" height="1" fill="#d9a441"/><rect x="2" y="2" width="1" height="1" fill="#fffdf7"/></svg><span data-ui-hint-text>Drag to grab and throw · Props to build</span></p>
   <p id="voice" class="ui-sr-only" aria-live="polite"></p>
 </main>
 
 <script src="./planck.min.js"></script>
+<script src="./pose-studio.js"></script>
+<script src="./noob-workshop.js"></script>
 <script src="./game.js"></script>
 </body>
 </html>
