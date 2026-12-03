@@ -124,6 +124,46 @@ html, body {
 }
 #game.grabbing { cursor: grabbing; }
 #game.weapon-equipped { cursor: none; }
+#game.prop-tool { cursor: crosshair; }
+#game.prop-invalid { cursor: not-allowed; }
+#slow-motion[aria-pressed="true"] {
+  outline: 2px solid var(--ui-accent-hi);
+  outline-offset: -6px;
+}
+
+.ui-props__tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  background: var(--ui-panel-deep);
+  color: var(--ui-text-muted);
+  box-shadow: 0 2px var(--ui-line);
+  font: 700 12px/1.2 var(--ui-font);
+}
+.ui-props__tools > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.ui-props__tools output { color: var(--ui-accent-hi); }
+.ui-props__tools button {
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-text-on-dark);
+  padding: 3px 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.ui-props__tools button:disabled { opacity: 0.45; cursor: default; }
+.ui-props__tools button[aria-pressed="true"] { color: var(--ui-accent-hi); border-color: currentColor; }
+.ui-props__tools button:focus-visible { outline: 2px solid var(--ui-focus); }
+.ui-props__group {
+  margin: 3px 0 0;
+  color: var(--ui-text-muted);
+  font: 700 12px/1 var(--ui-font);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.ui-props canvas { width: 32px; height: 32px; image-rendering: pixelated; }
 
 #weapon-cursor {
   position: absolute;
@@ -190,9 +230,9 @@ html, body {
 .ui-sidebar__categories {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 2px 2px 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 1fr);
+  gap: 3px;
+  padding: 2px 1px 10px;
   margin-bottom: 8px;
   border-bottom: 2px solid var(--ui-ink-deep);
   box-shadow: 0 2px 0 var(--ui-line);
@@ -207,10 +247,10 @@ html, body {
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  min-height: 64px;
-  padding: 3px 4px 7px;
+  min-height: 56px;
+  padding: 3px 0 5px;
   border-style: solid;
-  border-width: 8px;
+  border-width: 4px;
   border-color: transparent;
   border-image-source: url('./ui/frame-slate-pressed.png');
   border-image-slice: 4;
@@ -220,8 +260,8 @@ html, body {
   background-clip: padding-box;
   image-rendering: pixelated;
   color: var(--ui-text-on-dark);
-  font: 700 var(--ui-text-sm)/1 var(--ui-font);
-  letter-spacing: 0.1em;
+  font: 700 clamp(9px, 2.5vw, 13px)/1 var(--ui-font);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   text-shadow: 0 2px 0 var(--ui-ink-deep);
   white-space: nowrap;
@@ -262,6 +302,8 @@ html, body {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-line) var(--ui-panel-deep);
   border-style: solid;
@@ -905,13 +947,15 @@ html, body {
     width: 22px;
     height: 50px;
   }
-  .ui-sidebar__categories { gap: 4px; padding: 0 0 8px; }
+  .ui-sidebar__categories { gap: 2px; padding: 0 0 8px; }
   .ui-sidebar__category {
-    min-height: 60px;
-    padding: 3px 2px 6px;
-    border-width: 6px;
-    font-size: var(--ui-text-xs);
+    min-height: 48px;
+    padding: 3px 0 5px;
+    border-width: 3px;
+    font-size: 9px;
   }
+  .ui-sidebar__category-icon { width: 21px; height: 21px; }
+  .ui-sidebar__category[aria-selected="true"]::after { width: 22px; left: calc(50% - 11px); }
   .ui-toolbar {
     top: var(--ui-space-2);
     right: var(--ui-space-2);

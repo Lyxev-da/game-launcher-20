@@ -47,19 +47,8 @@
 
   const C = {
     ink: abgr(0x1b1d22),
-    sky: [0x2f6fc9, 0x4a8ddc, 0x6fadea, 0x9bcdf4, 0xc6e6fb].map(abgr),
-    cloud: abgr(0xffffff), cloudShade: abgr(0xd7e8f7),
-    farHill: abgr(0x9dc3e6), farHillRim: abgr(0xb4d3ee),
-    nearHill: abgr(0x6aa78c), nearHillRim: abgr(0x82ba9d),
-    grassL: abgr(0x9be054), grassM: abgr(0x63bd40), grassD: abgr(0x3f9236), grassDD: abgr(0x2b6e30),
-    dirtL: abgr(0xb07a48), dirtM: abgr(0x8f5d36), dirtD: abgr(0x6f4529), dirtDD: abgr(0x57351f),
-    pebbleL: abgr(0xc9b79a), pebbleM: abgr(0x9d8b74),
-    stoneHL: abgr(0xbfc4cc), stoneL: abgr(0xa1a6b2), stoneM: abgr(0x8a8f9c), stoneD: abgr(0x737886), stoneDD: abgr(0x4f5462),
-    rockHL: abgr(0xc4b5a2), rockL: abgr(0xab9a88), rockM: abgr(0x938272), rockD: abgr(0x7a6a5d), rockDD: abgr(0x5e5148),
-    woodHL: abgr(0xe0aa6c), woodL: abgr(0xc48c54), woodM: abgr(0xa9713d), woodD: abgr(0x7d5030), woodDD: abgr(0x56361f),
-    cave: abgr(0x4a2f1f), caveD: abgr(0x3d2619),
-    window: abgr(0x2a2d3a),
-    flower: abgr(0xfff3c4), flowerAlt: abgr(0xffd84a),
+    // Terrain debris shares the concrete and dust colors.
+    stoneL: abgr(0x9ea5a4), dirtD: abgr(0x62594e),
     blood: abgr(0xc8202a), bloodD: abgr(0x8a1220), bloodL: abgr(0xe8454a),
     meat: abgr(0x7c101d), meatD: abgr(0x4a0812), meatO: abgr(0x30050b),
     bruise: abgr(0x9a5a8c), bruiseD: abgr(0x5a3470), scuff: abgr(0x2c2a33),
@@ -821,7 +810,18 @@
 
   // ---------------------------------------------------------------- map
 
+  // Keep the original material IDs for impact sounds; only their finishes change.
   const GRASS = 1, STONE = 2, WOOD = 3, ROCK = 4;
+  const SITE = {
+    seam: abgr(0x343e43), outline: abgr(0x263137), recess: abgr(0x1f2a30),
+    concrete: [0x636963, 0x70756e, 0x797e75].map(abgr),
+    concreteLight: abgr(0x989b89), aggregate: abgr(0x898d81),
+    steel: abgr(0x525f66), steelD: abgr(0x3e4b52), steelL: abgr(0x727f83),
+    lip: abgr(0xa4aaa3), reflect: abgr(0xb8bba2),
+    caution: abgr(0xc49b54), cautionLight: abgr(0xe7bc68), cautionDark: abgr(0x725a36),
+    glass: abgr(0x38545a), glassD: abgr(0x293e46), glassL: abgr(0x638484), indicator: abgr(0xa0bfa6),
+    shaft: abgr(0x263238), shaftD: abgr(0x202a31), shaftL: abgr(0x3b494d),
+  };
   const RECTS = [
     [0, MAP_BOTTOM, 56, 12, GRASS],
     [64, MAP_BOTTOM, 56, 12, GRASS],
@@ -847,160 +847,140 @@
   const mapX = (x) => Math.round(x * PPS);
   const mapY = (y) => Math.round((MAP_TOP - y) * PPS);
 
-  function grassColor(x, y, d, airL, airR) {
-    const turf = 4 + ((hash(x >> 1, 11) * 3) | 0);
-    if (d <= turf) {
-      if (d === 1) return C.grassL;
-      if (d === 2) return hash(x, y) < 0.35 ? C.grassL : C.grassM;
-      if (d === 3) return C.grassM;
-      return C.grassD;
-    }
-    if (airL || airR) return C.dirtDD;
-    const dd = d - turf;
-    if (dd <= 2) return C.dirtD;
-    if ((x & 3) && (y & 3) && hash(x >> 2, (y >> 2) + 500) < 0.055) return (y & 3) === 1 ? C.pebbleL : C.pebbleM;
-    if (y % 7 === 3 && hash(x >> 3, y) < 0.1) return C.dirtD;
-    const deep = y - mapY(0) + bayer(x, y) * 12;
-    if (deep > 96) return C.dirtDD;
-    if (deep > 54) return C.dirtD;
-    return hash(x, y + 900) < 0.045 ? C.dirtL : C.dirtM;
+  function concreteColor(x, y, d, airL, airR) {
+    const floor = y >= mapY(0);
+    if (d === 1) return SITE.lip;
+    if (d === 2) return SITE.concreteLight;
+    if (airR) return SITE.seam;
+    if (airL) return SITE.steelL;
+    if (floor && (d === 6 || d === 7)) return d === 6 ? SITE.steelL : SITE.seam;
+    const lx = x % 80, ly = y % 32;
+    if (lx === 79 || ly === 31) return SITE.seam;
+    if ((lx === 3 || lx === 75) && (ly === 4 || ly === 27)) return SITE.seam;
+    if (hash(x, y) < 0.033) return SITE.aggregate;
+    const tone = hash((x / 80) | 0, (y / 32) | 0);
+    return SITE.concrete[tone < 0.24 ? 0 : tone < 0.7 ? 1 : 2];
   }
 
-  function stoneColor(x, y, d, airL, airR) {
-    if (d <= 3 && hash(x >> 1, (y >> 1) + 31) < 0.3 - d * 0.07) return d === 1 ? C.grassM : C.grassD;
-    if (d === 1) return C.stoneHL;
-    if (airR) return C.stoneDD;
-    if (airL) return C.stoneL;
-    const row = (y / 5) | 0;
-    const sx = x + (row & 1) * 5;
-    const lx = sx % 10, ly = y % 5;
-    if (ly === 4 || lx === 9) return C.stoneDD;
-    const tone = hash((sx / 10) | 0, row + 77);
-    const shade = tone < 0.22 ? 0 : tone < 0.86 ? 1 : 2;
-    return [C.stoneD, C.stoneM, C.stoneL, C.stoneHL][shade + (ly === 0 ? 1 : 0)];
+  function stationColor(x, y, d, airL, airR) {
+    const step = x < mapX(81) && y < mapY(0);
+    if (d === 1) return step ? SITE.reflect : SITE.lip;
+    if (airR || d === 5) return SITE.outline;
+    if (airL || d === 2) return SITE.steelL;
+    if (step && d === 3) return x % 10 < 5 ? SITE.caution : SITE.cautionDark;
+    const lx = x % 26, ly = y % 30;
+    if (lx === 25 || ly === 29) return SITE.seam;
+    if ((lx === 2 || lx === 22) && (ly === 3 || ly === 26)) return SITE.outline;
+    return hash((x / 26) | 0, (y / 30) | 0) < 0.34 ? SITE.steelD : SITE.steel;
   }
 
-  function rockColor(x, y, d, airL, airR) {
-    if (d <= 2 && hash(x >> 1, 41) < 0.5) return d === 1 ? C.grassM : C.grassD;
-    if (d === 1) return C.rockHL;
-    if (airR) return C.rockDD;
-    if (airL) return C.rockHL;
-    if (hash(x >> 2, (y >> 4) + 200) < 0.06 && ((x + y) & 3) === 0) return C.rockDD;
-    const n = hash(x >> 3, y >> 2) * 0.6 + hash((x + 3) >> 2, (y + 1) >> 1) * 0.4;
-    return n < 0.3 ? C.rockD : n < 0.72 ? C.rockM : C.rockL;
+  function wallColor(x, y, d, airL, airR) {
+    if (d === 1) return SITE.lip;
+    if (airR || airL) return SITE.steelL;
+    const lx = x % 50;
+    const rib = x < mapX(5) ? 42 : 5;
+    if (y % 52 === 51 || lx === rib) return SITE.outline;
+    if (lx === rib - 1 || y % 52 === 0) return SITE.steelL;
+    if (y % 52 === 46 && (lx === 4 || lx === 45)) return SITE.seam;
+    return SITE.steelD;
   }
 
-  function woodColor(x, y, d, airL, airR, airB) {
-    if (d === 1) return C.woodHL;
-    if (airB) return C.woodDD;
-    if (x % 20 === 0 || d >= 9) return C.woodD;
-    if (d === 5 && (x % 20 === 3 || x % 20 === 17)) return C.woodDD;
-    if (d === 2) return C.woodL;
-    return hash(x >> 2, y) < 0.14 ? C.woodL : C.woodM;
+  function gantryColor(x, y, d, airL, airR, airB) {
+    if (d === 1) return SITE.lip;
+    if (airB || airL || airR) return SITE.outline;
+    if (d <= 4) return (x + d) % 12 < 6 ? SITE.caution : SITE.cautionDark;
+    if (d === 5) return SITE.steelL;
+    if (d === 7 && x % 18 === 4) return SITE.recess;
+    return SITE.steelD;
   }
 
-  const MATERIAL = [null, grassColor, stoneColor, woodColor, rockColor];
+  const MATERIAL = [null, concreteColor, stationColor, gantryColor, wallColor];
 
-  function deco(x, y, color) {
-    if (x < 0 || x >= MW || y < 0 || y >= MH) return;
-    const i = y * MW + x;
-    if (!solid[i]) mapBase[i] = color;
-  }
-
-  function paintFoliage(cx, cy, circles) {
-    const inside = (x, y) => {
-      for (const [ox, oy, r] of circles) {
-        const dx = x - cx - ox, dy = y - cy - oy;
-        if (dx * dx + dy * dy <= r * r) return true;
+  function siteRect(x, y, w, h, color, onSolid = true) {
+    for (let py = Math.max(0, y); py < Math.min(MH, y + h); py++) {
+      for (let px = Math.max(0, x); px < Math.min(MW, x + w); px++) {
+        const i = py * MW + px;
+        if ((solid[i] !== 0) === onSolid) mapBase[i] = color;
       }
-      return false;
-    };
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const [ox, oy, r] of circles) {
-      x0 = Math.min(x0, cx + ox - r); x1 = Math.max(x1, cx + ox + r);
-      y0 = Math.min(y0, cy + oy - r); y1 = Math.max(y1, cy + oy + r);
     }
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (!inside(x, y)) continue;
-        let light = -9;
-        for (const [ox, oy, r] of circles) {
-          const dx = x - cx - ox, dy = y - cy - oy;
-          if (dx * dx + dy * dy <= r * r) light = Math.max(light, (-dx - dy * 1.4) / r);
+  }
+
+  function siteLabel(text, x, y, color, onSolid = true) {
+    for (const ch of text) {
+      const glyph = FONT[ch];
+      for (let v = 0; v < glyph.rows.length; v++) {
+        for (let u = 0; u < glyph.w; u++) {
+          if (glyph.rows[v][u] === '#') siteRect(x + u, y + v, 1, 1, color, onSolid);
         }
-        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-        const v = light + (bayer(x, y) - 0.5) * 0.5;
-        let color = v > 0.55 ? C.grassL : v > -0.3 ? C.grassM : C.grassD;
-        if (edge) color = light > 0.35 ? C.grassM : C.grassDD;
-        deco(x, y, color);
       }
+      x += glyph.w + 1;
     }
   }
 
-  function paintTree(xStud, groundStud) {
-    const cx = mapX(xStud), gy = mapY(groundStud);
-    const trunk = 54;
-    for (let y = gy - trunk; y < gy; y++) {
-      const flare = gy - y <= 3 ? 1 : 0;
-      for (let x = cx - 3 - flare; x <= cx + 2 + flare; x++) {
-        deco(x, y, x <= cx - 2 ? C.woodM : x >= cx + 1 ? C.dirtDD : C.dirtD);
+  function paintShaft() {
+    const left = mapX(56), right = mapX(64), rim = mapY(0), bottom = mapY(-6);
+    // The recessed back wall is decorative. The original shaft remains open.
+    siteRect(left, rim, right - left, bottom - rim, SITE.shaftD, false);
+    siteRect(left + 6, rim, right - left - 12, bottom - rim, SITE.shaft, false);
+    for (let x = left + 11; x < right - 6; x += 9) {
+      siteRect(x, rim + 29, 2, bottom - rim - 29, SITE.shaftD, false);
+    }
+    for (const x of [left - 20, right]) {
+      for (let y = 0; y < 4; y++) {
+        for (let dx = 0; dx < 20; dx++) {
+          siteRect(x + dx, rim + 2 + y, 1, 1, (dx + y) % 10 < 5 ? SITE.caution : SITE.outline);
+        }
       }
     }
-    paintFoliage(cx, gy - trunk - 10, [[0, 0, 20], [-17, 8, 13], [17, 8, 13], [-9, -14, 13], [10, -13, 13]]);
+    siteRect(left + 23, rim + 13, 34, 13, SITE.shaftD, false);
+    siteLabel('SUMP', left + 28, rim + 16, SITE.steelL, false);
+    siteRect(left + 7, bottom - 3, right - left - 14, 1, SITE.shaftL, false);
   }
 
-  function paintBush(xStud, groundStud) {
-    paintFoliage(mapX(xStud), mapY(groundStud), [[0, -5, 7], [-7, -3, 5], [7, -3, 5]]);
-  }
-
-  function paintPosts(rect) {
-    const [rx, ry, rw] = rect;
-    for (const sx of [rx + 0.5, rx + rw - 0.7]) {
-      const x = mapX(sx);
-      for (let y = mapY(ry); y < MH && !solid[y * MW + x]; y++) {
-        deco(x, y, C.woodD);
-        deco(x + 1, y, C.woodDD);
-      }
+  function paintObservation() {
+    const left = mapX(81), top = mapY(14);
+    const x = left + 12, y = top + 33;
+    siteRect(x, y, 104, 31, SITE.outline);
+    siteRect(x + 2, y + 2, 100, 25, SITE.glassD);
+    for (let pane = 0; pane < 4; pane++) {
+      const px = x + 3 + pane * 25;
+      siteRect(px, y + 3, 23, 16, SITE.glass);
+      siteRect(px, y + 3, 23, 1, SITE.glassL);
+      for (let ry = 0; ry < 15; ry++) siteRect(px + 19 - ry, y + 4 + ry, 2, 1, SITE.glassL);
+      siteRect(px + 4, y + 22, 3, 1, SITE.indicator);
     }
+    siteRect(x + 1, y + 28, 102, 2, SITE.steelL);
+    siteLabel('OBSERVATION', left + 13, top + 15, SITE.reflect);
+    siteLabel('03', left + 102, top + 15, SITE.cautionLight);
+
+    const hatch = left + 54, hatchY = mapY(0) - 35;
+    siteRect(hatch, hatchY, 23, 35, SITE.outline);
+    siteRect(hatch + 2, hatchY + 3, 19, 32, SITE.steelD);
+    siteRect(hatch + 2, hatchY + 15, 19, 1, SITE.steelL);
+    siteRect(hatch + 11, hatchY + 4, 1, 31, SITE.outline);
+    siteRect(hatch + 25, hatchY + 10, 5, 10, SITE.outline);
+    siteRect(hatch + 26, hatchY + 12, 3, 2, SITE.indicator);
+
+    const mast = left + 78;
+    siteRect(mast - 4, top - 3, 10, 3, SITE.steelD, false);
+    siteRect(mast, top - 24, 2, 21, SITE.steelD, false);
+    siteRect(mast - 3, top - 26, 8, 4, SITE.outline, false);
+    siteRect(mast - 2, top - 26, 6, 2, SITE.caution, false);
   }
 
-  function paintFlag(xStud, baseStud) {
-    const x = mapX(xStud), base = mapY(baseStud), top = base - 60;
-    for (let y = top; y < base; y++) { deco(x, y, C.stoneHL); deco(x + 1, y, C.stoneD); }
-    for (let fx = 0; fx < 16; fx++) {
-      const wave = Math.round(Math.sin(fx * 0.55) * 1.4);
-      for (let fy = 0; fy < 10; fy++) {
-        const color = fy >= 8 || (fx % 8) >= 6 ? C.bloodD : fy === 0 ? C.bloodL : C.blood;
-        deco(x + 2 + fx, top + 1 + fy + wave, color);
-      }
+  function paintDockLabels() {
+    const dockY = mapY(4);
+    siteRect(62, dockY + 13, 57, 13, SITE.steelD);
+    siteLabel('DOCK 01', 71, dockY + 16, SITE.reflect);
+    const floorY = mapY(0);
+    for (const [x, label] of [[205, 'CALIBRATION'], [469, 'LIFT BANK'], [644, 'RISER']]) {
+      siteLabel(label, x, floorY + 16, SITE.reflect);
     }
-  }
-
-  function paintWindow(x0, y0) {
-    for (let ly = 0; ly < 13; ly++) {
-      for (let lx = 0; lx < 8; lx++) {
-        if ((ly === 0 && (lx < 2 || lx > 5)) || (ly === 1 && (lx < 1 || lx > 6))) continue;
-        let color = C.window;
-        if (ly === 12) color = C.stoneHL;
-        else if (lx === 0 || ly === 0 || (ly === 1 && (lx === 1 || lx === 6))) color = C.stoneDD;
-        mapBase[(y0 + ly) * MW + x0 + lx] = color;
-      }
-    }
-  }
-
-  function paintDoor(x0, y1) {
-    const w = 14, h = 22;
-    for (let ly = 0; ly < h; ly++) {
-      for (let lx = 0; lx < w; lx++) {
-        const inset = ly === 0 ? 3 : ly === 1 ? 2 : ly <= 3 ? 1 : 0;
-        if (lx < inset || lx >= w - inset) continue;
-        const rim = lx === inset || lx === w - 1 - inset || ly === 0;
-        let color = rim ? C.dirtDD : lx % 4 === 1 ? C.woodD : C.woodM;
-        if (!rim && (ly === 6 || ly === 16)) color = C.stoneDD;
-        if (lx === w - 4 && ly === 12) color = C.hudWarn;
-        mapBase[(y1 - h + ly) * MW + x0 + lx] = color;
-      }
-    }
+    const pedestal = mapX(102), pedestalTop = mapY(3);
+    siteRect(pedestal + 3, pedestalTop + 8, 14, 15, SITE.outline);
+    siteRect(pedestal + 5, pedestalTop + 10, 10, 3, SITE.indicator);
+    siteRect(pedestal + 5, pedestalTop + 16, 10, 1, SITE.steelL);
+    siteRect(pedestal + 5, pedestalTop + 19, 10, 1, SITE.steelL);
   }
 
   function buildMap() {
@@ -1009,21 +989,6 @@
       const y0 = Math.max(0, mapY(ry + rh)), y1 = Math.min(MH, mapY(ry));
       for (let y = y0; y < y1; y++) solid.fill(mat, y * MW + x0, y * MW + x1);
     }
-
-    for (let y = mapY(0); y < mapY(-6); y++) {
-      for (let x = mapX(56); x < mapX(64); x++) {
-        const depth = y - mapY(0);
-        deco(x, y, hash(x >> 1, y >> 1) < 0.18 || depth < 3 + bayer(x, y) * 6 ? C.caveD : C.cave);
-      }
-    }
-    for (const rect of RECTS) if (rect[4] === WOOD) paintPosts(rect);
-    paintTree(9, 4);
-    paintTree(36, 0);
-    paintTree(47.5, 0);
-    paintTree(99, 0);
-    paintTree(110, 0);
-    for (const [x, y] of [[16.5, 2], [28.6, 0], [52.5, 0], [66, 0], [96.5, 0], [107, 0]]) paintBush(x, y);
-    paintFlag(89, 14);
 
     for (let x = 0; x < MW; x++) {
       let depth = 0;
@@ -1039,28 +1004,9 @@
       }
     }
 
-    paintWindow(mapX(84), mapY(11));
-    paintWindow(mapX(90.2), mapY(11));
-    paintWindow(mapX(87.1), mapY(7));
-    paintDoor(mapX(86.8), mapY(0));
-
-    for (let x = 0; x < MW; x++) {
-      for (let y = 3; y < MH; y++) {
-        const i = y * MW + x;
-        if (solid[i] !== GRASS || solid[i - MW]) continue;
-        const r = hash(x, 3);
-        if (r < 0.012) {
-          mapBase[i - MW] = C.grassM;
-          mapBase[i - 2 * MW] = C.grassM;
-          mapBase[i - 3 * MW] = hash(x, 4) < 0.5 ? C.flower : C.flowerAlt;
-        } else if (r < 0.3) {
-          mapBase[i - MW] = C.grassL;
-          if (r < 0.09) mapBase[i - 2 * MW] = C.grassL;
-        }
-        break;
-      }
-    }
-
+    paintShaft();
+    paintObservation();
+    paintDockLabels();
     mapCol.set(mapBase);
   }
 
@@ -1142,8 +1088,11 @@
   world.on('begin-contact', (contact) => {
     const fixA = contact.getFixtureA(), fixB = contact.getFixtureB();
     const bodyA = fixA.getBody(), bodyB = fixB.getBody();
-    const partA = bodyA.getUserData(), partB = bodyB.getUserData();
-    if (!!partA === !!partB || !contact.getManifold().pointCount) return;
+    const dataA = bodyA.getUserData(), dataB = bodyB.getUserData();
+    const partA = dataA?.doll ? dataA : null, partB = dataB?.doll ? dataB : null;
+    if (!contact.getManifold().pointCount) return;
+    const launched = queuePropBounce(contact, dataA, dataB);
+    if (launched || !!partA === !!partB || dataA?.def?.soft || dataB?.def?.soft) return;
 
     // Check if hitting the trampoline bed!
     const isTramp = (fixA.getUserData() && fixA.getUserData().isTrampoline) ||
@@ -1211,7 +1160,7 @@
         friction: variant.friction,
         restitution: variant.restitution,
         filterCategoryBits: 0x0002,
-        filterMaskBits: 0x0003,
+        filterMaskBits: 0x0007,
       });
       const base = variantBase(selectedNoob, id, def.base(), 'happy', false);
       const part = {
@@ -2062,7 +2011,7 @@
         setMouth((bubble.shown % 1) < 0.55);
       }
     }
-    if (grab) {
+    if (grab && grab.getBodyB().getUserData()?.doll === doll) {
       grabClock += dt;
       if (!grabWarned && grabClock > 1.1 && doll.parts.torso.body.getPosition().y > 15) {
         grabWarned = true;
@@ -2085,7 +2034,8 @@
     let best = 1;
     ground.hit = false;
     world.rayCast(new P.Vec2(x, y), new P.Vec2(x, y - PROBE), (fixture, point, normal, fraction) => {
-      if (fixture.getBody() !== mapBody) return -1;
+      const body = fixture.getBody();
+      if (body !== mapBody && (!body.getUserData()?.def?.fixed || normal.y < 0.5)) return -1;
       if (fraction < best) {
         best = fraction;
         ground.hit = true;
@@ -2274,7 +2224,7 @@
       const p = fxParticles[i];
       p.life -= dt;
       if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
-      const drag = Math.exp(-dt * (p.kind === 'smoke' || p.kind === 'ghost' ? 2.2 : 0.9));
+      const drag = Math.exp(-dt * (p.kind === 'smoke' || p.kind === 'rocket-smoke' || p.kind === 'ghost' ? 2.2 : 0.9));
       p.vx *= drag;
       p.vy = p.vy * drag + p.grav * dt;
       p.x += p.vx * dt;
@@ -2453,6 +2403,12 @@
       if (p.kind === 'heal') {
         const c = f > 0.5 ? C.cyberCyanL : C.hudGoodL;
         put(sx, sy, c); put(sx - 1, sy, c); put(sx + 1, sy, c); put(sx, sy - 1, c); put(sx, sy + 1, c);
+        continue;
+      }
+      if (p.kind === 'rocket-smoke') {
+        const r = p.size * (0.42 + (1 - f) * 0.59);
+        drawDisc(sx, sy, r, C.smokeM, C.smokeD, f * 0.68);
+        drawDisc(sx - r * 0.27, sy - r * 0.34, r * 0.48, C.smokeL, C.smokeM, f * 0.37);
         continue;
       }
       let c = C.paperHi;
@@ -3005,86 +2961,98 @@
   // ---------------------------------------------------------------- rendering
 
   let W = 0, H = 0;
-  let image = null, buf = null, skyBuf = null;
+  let image = null, buf = null;
   const cam = { x: 0, y: 0 };
   let viewX = 0, viewY = 0;
 
-  function makeCloud(seed) {
-    const count = 3 + ((hash(seed, 1) * 3) | 0);
-    const circles = [];
-    let x = 8;
-    for (let i = 0; i < count; i++) {
-      const r = 6 + hash(seed, 10 + i) * 6;
-      circles.push([x + r * 0.3, r]);
-      x += r * 1.1;
+  const CHAMBER_BAY = 256;
+  const CHAMBER_DARK = abgr(0x252e35);
+  const CHAMBER_WARM = abgr(0x535a52), CHAMBER_COOL = abgr(0x425958);
+  const CHAMBER_BEAM = abgr(0x222c32), CHAMBER_EDGE = abgr(0x3e494d);
+  const CHAMBER_INSET = abgr(0x2b363b), CHAMBER_STENCIL = abgr(0x666f66);
+  const CHAMBER_LAMP = abgr(0xbac3a2), CHAMBER_LAMP_EDGE = abgr(0x727d66);
+  let chamber = null;
+
+  function buildChamber() {
+    const atlas = new Uint32Array(MW * MH);
+    const tones = [CHAMBER_WARM, CHAMBER_COOL].map((lit) =>
+      Array.from({ length: 25 }, (_, i) => mix(CHAMBER_DARK, lit, i / 24)));
+    const lights = Array.from({ length: MW }, (_, x) => {
+      const dx = (x % CHAMBER_BAY - CHAMBER_BAY / 2) / 112;
+      return dx * dx;
+    });
+    for (let y = 0; y < MH; y++) {
+      const falloff = ((y - 270) / 152) ** 2;
+      const seamY = y % 56;
+      for (let x = 0; x < MW; x++) {
+        const seamX = x % 128;
+        const panel = hash(x >> 7, (y / 56) | 0) * 0.09;
+        const speckle = hash(x, y) < 0.05 ? -0.045 : 0;
+        const seam = seamY === 55 || seamX === 127 ? -0.13 : seamY === 0 || seamX === 0 ? 0.045 : 0;
+        const level = clamp((0.83 - falloff * 0.47 - lights[x] * 0.49 + panel + seam + speckle) * 24, 0, 24);
+        atlas[y * MW + x] = tones[Math.floor(x / CHAMBER_BAY) % 2][Math.min(24, Math.floor(level + bayer(x, y)))];
+      }
     }
-    const w = Math.ceil(x + 10), h = 22, base = 19;
-    const d = new Uint8Array(w * h);
-    for (let y = 0; y <= base; y++) {
-      for (let px = 0; px < w; px++) {
-        for (const [cx, r] of circles) {
-          const dx = px - cx, dy = y - (base - r * 0.55);
-          if (dx * dx + dy * dy <= r * r) {
-            d[y * w + px] = y >= base - 2 || (y === base - 3 && (px & 1)) ? 2 : 1;
-            break;
+
+    function stamp(x, y, w, h, color) {
+      const end = Math.min(MW, x + w);
+      if (x >= end) return;
+      for (let py = y; py < Math.min(y + h, MH); py++) atlas.fill(color, py * MW + x, py * MW + end);
+    }
+
+    function stencil(text, x, y, scale) {
+      for (const ch of text) {
+        const glyph = FONT[ch];
+        for (let v = 0; v < glyph.rows.length; v++) {
+          for (let u = 0; u < glyph.w; u++) {
+            if (glyph.rows[v][u] === '#') stamp(x + u * scale, y + v * scale, scale, scale, CHAMBER_STENCIL);
           }
         }
+        x += (glyph.w + 1) * scale;
       }
     }
-    return { w, h, d };
+
+    stamp(0, 154, MW, 17, CHAMBER_BEAM);
+    stamp(0, 156, MW, 2, CHAMBER_EDGE);
+    stamp(0, 166, MW, 2, CHAMBER_INSET);
+    stamp(0, 329, MW, 5, CHAMBER_BEAM);
+    stamp(0, 328, MW, 1, CHAMBER_EDGE);
+    stamp(0, 341, MW, 2, CHAMBER_INSET);
+    for (let bay = 0; bay * CHAMBER_BAY < MW; bay++) {
+      const left = bay * CHAMBER_BAY;
+      const mid = left + CHAMBER_BAY / 2;
+      stamp(left, 0, 13, MH, CHAMBER_BEAM);
+      stamp(left + 11, 0, 2, MH, CHAMBER_EDGE);
+      for (const y of [72, 152, 226, 305, 382, 460]) {
+        stamp(left, y, 13, 6, CHAMBER_INSET);
+        stamp(left + 3, y + 2, 2, 2, CHAMBER_EDGE);
+        stamp(left + 8, y + 2, 2, 2, CHAMBER_EDGE);
+      }
+      stamp(mid - 34, 170, 2, 16, CHAMBER_BEAM);
+      stamp(mid + 32, 170, 2, 16, CHAMBER_BEAM);
+      stamp(mid - 43, 183, 86, 8, CHAMBER_BEAM);
+      stamp(mid - 38, 187, 76, 3, CHAMBER_LAMP_EDGE);
+      stamp(mid - 35, 189, 70, 2, CHAMBER_LAMP);
+      stamp(mid - 1, 187, 2, 4, CHAMBER_BEAM);
+
+      stencil(`0${bay + 1}`, left + 28, 228, 2);
+      stencil('TEST BAY', left + 28, 249, 1);
+      stamp(left + 28, 260, 45, 1, CHAMBER_EDGE);
+      const ventX = left + 172;
+      stamp(ventX, 290, 54, 17, CHAMBER_BEAM);
+      stamp(ventX + 2, 291, 50, 1, CHAMBER_EDGE);
+      for (let y = 294; y < 305; y += 3) stamp(ventX + 3, y, 48, 1, CHAMBER_EDGE);
+    }
+    return atlas;
   }
 
-  const clouds = Array.from({ length: 7 }, (_, i) => ({
-    sprite: makeCloud(i + 1),
-    x: hash(i, 91) * 900,
-    yf: 0.05 + hash(i, 92) * 0.34,
-    speed: 1.5 + hash(i, 93) * 2.5,
-  }));
-
-  function paintSky() {
-    const bands = C.sky;
+  function drawChamber(horizon) {
+    if (!chamber) chamber = buildChamber();
+    const x = Math.floor(viewX * 0.54);
+    const y0 = Math.floor((MAP_TOP * PPS - horizon) * 0.57);
     for (let y = 0; y < H; y++) {
-      const t = y / H * (bands.length - 1);
-      const i = Math.min(bands.length - 2, t | 0);
-      const f = clamp((t - i - 0.3) / 0.4, 0, 1);
-      for (let x = 0; x < W; x++) skyBuf[y * W + x] = bayer(x, y) < f ? bands[i + 1] : bands[i];
-    }
-  }
-
-  function drawClouds(horizon) {
-    const span = W + 200;
-    for (const cloud of clouds) {
-      const { w, h, d } = cloud.sprite;
-      const sx = Math.floor((((cloud.x - viewX * 0.12 + simTime * cloud.speed) % span) + span) % span) - 100;
-      const sy = Math.floor(cloud.yf * H + (horizon - H * 0.7) * 0.06);
-      for (let y = 0; y < h; y++) {
-        const py = sy + y;
-        if (py < 0 || py >= H) continue;
-        for (let x = 0; x < w; x++) {
-          const px = sx + x;
-          const t = d[y * w + x];
-          if (t && px >= 0 && px < W) buf[py * W + px] = t === 1 ? C.cloud : C.cloudShade;
-        }
-      }
-    }
-  }
-
-  function drawHills(horizon) {
-    const farBase = H * 0.7 + (horizon - H * 0.7) * 0.2;
-    const nearBase = H * 0.7 + (horizon - H * 0.7) * 0.45;
-    for (let x = 0; x < W; x++) {
-      const fx = x + viewX * 0.2;
-      const far = 38 + 22 * Math.sin(fx * 0.011) + 12 * Math.sin(fx * 0.027 + 1.3) + 6 * Math.sin(fx * 0.063 + 0.5);
-      let top = Math.max(0, Math.floor(farBase - far));
-      for (let y = top; y < H; y++) buf[y * W + x] = y === top ? C.farHillRim : C.farHill;
-
-      const nx = Math.floor(x + viewX * 0.45);
-      const cell = Math.floor(nx / 14);
-      const pineH = hash(cell, 5) < 0.6 ? 8 + hash(cell, 6) * 10 : 0;
-      const pine = Math.max(0, pineH - Math.abs(nx - cell * 14 - 7) * pineH / 5);
-      const near = 18 + 10 * Math.sin(nx * 0.017 + 2) + 5 * Math.sin(nx * 0.045) + pine;
-      top = Math.max(0, Math.floor(nearBase - near));
-      for (let y = top; y < H; y++) buf[y * W + x] = y === top ? C.nearHillRim : C.nearHill;
+      const src = (y0 + y) * MW + x;
+      buf.set(chamber.subarray(src, src + W), y * W);
     }
   }
 
@@ -3112,7 +3080,7 @@
     }
   }
 
-  function drawSprite(cx, cy, c, s, hw, hh, tex) {
+  function drawSprite(cx, cy, c, s, hw, hh, tex, opacity = 1) {
     const ex = Math.abs(c) * hw + Math.abs(s) * hh;
     const ey = Math.abs(s) * hw + Math.abs(c) * hh;
     const x0 = Math.max(0, Math.floor(cx - ex)), x1 = Math.min(W - 1, Math.ceil(cx + ex));
@@ -3127,12 +3095,15 @@
         const u = clamp(Math.floor(lx + hw), 0, tex.w - 1);
         const v = clamp(Math.floor(hh - ly), 0, tex.h - 1);
         const texel = tex.d[v * tex.w + u];
-        if (texel) buf[y * W + x] = texel;
+        if (texel) {
+          const index = y * W + x;
+          buf[index] = opacity === 1 ? texel : mix(buf[index], texel, opacity);
+        }
       }
     }
   }
 
-  function drawDisc(cx, cy, r, color, outline) {
+  function drawDisc(cx, cy, r, color, outline, opacity = 1) {
     const x0 = Math.max(0, Math.floor(cx - r - 1)), x1 = Math.min(W - 1, Math.ceil(cx + r + 1));
     const y0 = Math.max(0, Math.floor(cy - r - 1)), y1 = Math.min(H - 1, Math.ceil(cy + r + 1));
     const inner = r * r, outer = (r + 1) * (r + 1);
@@ -3140,8 +3111,9 @@
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
         const d2 = dx * dx + dy * dy;
-        if (d2 < inner) buf[y * W + x] = color;
-        else if (d2 < outer) buf[y * W + x] = outline;
+        if (d2 >= outer) continue;
+        const index = y * W + x, shade = d2 < inner ? color : outline;
+        buf[index] = opacity === 1 ? shade : mix(buf[index], shade, opacity);
       }
     }
   }
@@ -3654,9 +3626,7 @@
     viewY = clamp(Math.round(cam.y + jitterY), 0, MH - H);
     const horizon = MAP_TOP * PPS - viewY;
 
-    buf.set(skyBuf);
-    drawClouds(horizon);
-    drawHills(horizon);
+    drawChamber(horizon);
 
     for (let y = 0; y < H; y++) {
       const row = (viewY + y) * MW + viewX, out = y * W;
@@ -3667,6 +3637,7 @@
     }
 
     drawTrampoline();
+    drawProps();
     drawShadow();
     drawAfterimages();
 
@@ -3713,6 +3684,7 @@
       drawDashedLine(screenX(from.x), screenY(from.y), screenX(to.x), screenY(to.y));
     }
 
+    drawPropPreview();
     drawBubble();
     drawHud();
     ctx.putImageData(image, 0, 0);
@@ -3721,7 +3693,8 @@
   function updateCamera(dt, snap) {
     const p = doll.parts.torso.body.getPosition();
     const px = p.x * PPS, py = (MAP_TOP - p.y) * PPS;
-    let tx = px - W / 2, ty = py - H * 0.6;
+    const narrowDrawer = stage.clientWidth <= 520 && !stage.classList.contains('is-sidebar-collapsed');
+    let tx = px - W * (narrowDrawer ? 0.63 : 0.5), ty = py - H * 0.6;
     if (grab) {
       // While held, only scroll when the ragdoll nears an edge so the grab target stays put.
       tx = clamp(cam.x, px - W * 0.78, px - W * 0.22);
@@ -3748,9 +3721,318 @@
     canvas.height = H;
     image = ctx.createImageData(W, H);
     buf = new Uint32Array(image.data.buffer);
-    skyBuf = new Uint32Array(W * H);
-    paintSky();
     updateCamera(0, true);
+  }
+
+  // ---------------------------------------------------------------- sandbox props
+
+  const PROP_LIMIT = 48;
+  const propStyles = Object.fromEntries(Object.entries({
+    wood: [0x382820, 0x66432c, 0xa9713d, 0xd9a565, 0xe6bd80],
+    steel: [0x171f29, 0x30434e, 0x546e77, 0x91a9a8, 0xd6decd],
+    hazard: [0x261f23, 0x654031, 0xb97436, 0xe8ac53, 0xffdd7d],
+    blue: [0x162439, 0x253a53, 0x386c91, 0x75b5be, 0xa6f0e4],
+    rubber: [0x15171d, 0x262830, 0x424852, 0x686b73, 0xc2c4c6],
+    spring: [0x232630, 0x2a494e, 0x4b7974, 0x91bb87, 0xdaf19a],
+    glass: [0x19333b, 0x2e5567, 0x62a4b1, 0x9dd8d6, 0xe5fff1],
+    red: [0x381d27, 0x672e37, 0xa95549, 0xd78d65, 0xffc490],
+  }).map(([name, colors]) => [name, colors.map(abgr)]));
+  const propCatalog = {
+    crate: { name: 'Cargo Crate', tag: 'Stackable · wood', group: 'Build', w: 38, h: 32, style: 'wood', art: 'crate', density: 0.42 },
+    beam: { name: 'Steel Girder', tag: 'Long · heavy', group: 'Build', w: 78, h: 14, style: 'steel', art: 'girder', density: 1.2 },
+    block: { name: 'Steel Block', tag: 'Solid · heavy', group: 'Build', w: 36, h: 36, style: 'steel', art: 'plate', density: 2.2 },
+    pallet: { name: 'Loading Pallet', tag: 'Wide · light', group: 'Build', w: 58, h: 12, style: 'wood', art: 'slat', density: 0.38 },
+    shield: { name: 'Blast Shield', tag: 'Anchored · cover', group: 'Build', w: 13, h: 58, style: 'glass', art: 'glass', fixed: true },
+    ramp: { name: 'Launch Ramp', tag: 'Anchored · slopes up', group: 'Build', w: 65, h: 24, style: 'hazard', art: 'ramp', fixed: true },
+    weight: { name: 'Anvil Weight', tag: 'Extra heavy', group: 'Kinetics', w: 45, h: 27, style: 'steel', art: 'anvil', density: 3.3 },
+    drum: { name: 'Oil Drum', tag: 'Rolling · steel', group: 'Kinetics', w: 34, h: 34, style: 'blue', art: 'drum', density: 0.8 },
+    tire: { name: 'Truck Tire', tag: 'Rolling · rubber', group: 'Kinetics', w: 42, h: 42, style: 'rubber', art: 'tire', density: 0.53, bounce: 0.64 },
+    ball: { name: 'Bounce Ball', tag: 'Rolling · high bounce', group: 'Kinetics', w: 27, h: 27, style: 'red', art: 'ball', density: 0.25, bounce: 0.94 },
+    barrel: { name: 'Buoy Drum', tag: 'Rolling · low mass', group: 'Kinetics', w: 31, h: 31, style: 'hazard', art: 'drum', density: 0.18, bounce: 0.37 },
+    spring: { name: 'Spring Pad', tag: 'Anchored · upward kick', group: 'Kinetics', w: 54, h: 13, style: 'spring', art: 'spring', fixed: true, launch: 59 },
+    bumper: { name: 'Pinball Bumper', tag: 'Anchored · radial kick', group: 'Kinetics', w: 31, h: 31, style: 'hazard', art: 'bumper', fixed: true, launch: 49 },
+    cushion: { name: 'Crash Mat', tag: 'Wide · impact cushion', group: 'Kinetics', w: 58, h: 14, style: 'blue', art: 'cushion', density: 0.22, soft: true },
+  };
+  const props = [], propKicks = [];
+  const propOptions = new Map();
+  const propList = document.getElementById('prop-catalog');
+  const countLabel = document.getElementById('prop-count');
+  const clearPropsButton = document.getElementById('clear-props');
+  const clearPropsText = clearPropsButton.textContent;
+  let propTool = null, clearPropsUntil = 0;
+
+  function propTexture(def) {
+    const { w, h, art, style } = def;
+    const palette = propStyles[style];
+    const data = new Uint32Array(w * h);
+    const round = ['drum', 'tire', 'ball', 'bumper'].includes(art);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const nx = (x + 0.5) / w * 2 - 1, ny = (y + 0.5) / h * 2 - 1;
+        const d = Math.hypot(nx, ny);
+        const rim = Math.min(x, y, w - 1 - x, h - 1 - y);
+        const grain = hash(x >> 1, y + w * 5);
+        let shade = Math.min(3, Math.max(1, 2 + (grain < 0.14 ? -1 : grain > 0.94 ? 1 : 0)));
+        if (round) {
+          if (d >= 1) continue;
+          if (d > 0.91) shade = 0;
+          else if (art === 'tire') {
+            if (d < 0.44) shade = d < 0.37 ? 1 : 0;
+            else if (d > 0.72) shade = (Math.floor((Math.atan2(ny, nx) + Math.PI) * 4) & 1) ? 2 : 3;
+          } else if (art === 'drum') {
+            if (d > 0.82 || (d > 0.56 && d < 0.65)) shade = ny < 0 ? 3 : 1;
+            else if (x >= w / 2 && x <= w / 2 + 3 && y < h / 2 && y > h / 3) shade = 4;
+          } else if (art === 'bumper') {
+            shade = d > 0.72 ? 3 : d > 0.5 ? ((x + y) % 8 < 4 ? 0 : 2) : ny < -0.1 ? 4 : 2;
+          } else {
+            shade = ny < -0.32 && nx < 0.15 ? 3 : ny > 0.51 || nx > 0.65 ? 1 : 2;
+            if ((nx + 0.35) ** 2 + (ny + 0.43) ** 2 < 0.09) shade = 4;
+          }
+        } else {
+          if (art === 'ramp' && y < h - 1 - Math.floor((x + 1) * h / w)) continue;
+          if (art === 'anvil' && y >= 8 && y < h - 6 && (x < 8 || x >= w - 8)) continue;
+          if (art === 'ramp' && y <= h - 1 - Math.floor((x + 1) * h / w) + 2) {
+            shade = x % 12 < 7 ? 4 : 0;
+          } else if (rim === 0) shade = 0;
+          else if (rim === 1) shade = x === 1 || y === 1 ? 3 : 1;
+          else if (art === 'crate') {
+            shade = (x % 8 === 0 || y % 10 === 0) ? 1 : shade;
+            if (Math.abs(nx - ny) < 0.15 || Math.abs(nx + ny) < 0.15) shade = 3;
+            if (rim < 4) shade = 1;
+          } else if (art === 'slat') shade = y < 4 || y >= h - 3 || x % 17 > 12 ? 3 : 0;
+          else if (art === 'girder') shade = y < 4 || y >= h - 4 ? 3 : (x + y * 2) % 17 < 6 ? 2 : 1;
+          else if (art === 'glass') shade = rim <= 2 ? 1 : (x + y * 2) % 25 < 3 ? 4 : 2;
+          else if (art === 'spring') shade = y < 4 || y >= h - 3 ? 3 : (x + y * 3) % 12 < 5 ? 4 : 0;
+          else if (art === 'cushion') shade = x % 9 === 0 || y === h - 4 ? 1 : y < 5 ? 3 : 2;
+          else if (art === 'plate' || art === 'anvil') shade = rim <= 3 || y % 12 === 0 ? 1 : shade;
+          if (rim === 3 && (x === 3 || x === w - 4) && (y === 3 || y === h - 4) && art !== 'ramp') shade = 4;
+        }
+        data[y * w + x] = palette[shade];
+      }
+    }
+    return { w, h, d: data, round };
+  }
+
+  function propFixture(def) {
+    const x = def.w / (2 * PPS), y = def.h / (2 * PPS);
+    if (def.texture.round) return new P.Circle(x);
+    if (def.art === 'ramp') return new P.Polygon([new P.Vec2(-x, -y), new P.Vec2(x, -y), new P.Vec2(x, y)]);
+    return new P.Box(x, y);
+  }
+
+  function makeProp(def, point) {
+    const body = world.createBody({ type: def.fixed ? 'static' : 'dynamic', position: point, bullet: !def.fixed, angularDamping: 0.22 });
+    const prop = { body, def, lastKick: -1 };
+    body.setUserData(prop);
+    body.createFixture({ shape: propFixture(def), density: def.density || 1, friction: 0.62,
+      restitution: def.bounce || 0.08, filterCategoryBits: 0x0004, filterMaskBits: 0x0007 });
+    props.push(prop);
+    refreshPropCount();
+    return prop;
+  }
+
+  function canPlaceProp(def, p) {
+    const x = def.w / (2 * PPS), y = def.h / (2 * PPS);
+    if (p.x - x < 0 || p.x + x > MAP_W || p.y - y < MAP_BOTTOM || p.y + y > MAP_TOP) return false;
+    const bounds = new P.AABB(new P.Vec2(p.x - x + 0.06, p.y - y + 0.06), new P.Vec2(p.x + x - 0.06, p.y + y - 0.06));
+    const shape = propFixture(def);
+    const transform = new P.Transform(p, 0);
+    let free = true;
+    world.queryAABB(bounds, (fixture) => {
+      if (fixture.isSensor()) return true;
+      const other = fixture.getShape();
+      if (!P.testOverlap(shape, 0, other, 0, transform, fixture.getBody().getTransform())) return true;
+      free = false;
+      return false;
+    });
+    return free;
+  }
+
+  function findProp(point, dynamicOnly = false) {
+    for (let i = props.length - 1; i >= 0; i--) {
+      const prop = props[i];
+      if ((!dynamicOnly || !prop.def.fixed) && prop.body.getFixtureList().testPoint(point)) return prop;
+    }
+    return null;
+  }
+
+  function disarmClearProps() {
+    clearPropsUntil = 0;
+    clearPropsButton.textContent = clearPropsText;
+  }
+
+  function refreshPropCount() {
+    countLabel.value = `${props.length} / ${PROP_LIMIT}`;
+    clearPropsButton.disabled = props.length === 0;
+    disarmClearProps();
+  }
+
+  function removeProp(prop) {
+    if (grab && grab.getBodyB() === prop.body) releaseGrab();
+    world.destroyBody(prop.body);
+    props.splice(props.indexOf(prop), 1);
+    refreshPropCount();
+  }
+
+  function setPropTool(id) {
+    propTool = id;
+    canvas.classList.toggle('prop-tool', id !== null);
+    canvas.classList.remove('prop-invalid');
+    const active = id === 'remove' ? 'Click a prop to remove it · Esc to grab' : id === null ? null
+      : `Click to place ${propCatalog[id].name} · Esc to grab`;
+    if (active !== null) hint.textContent = active;
+    for (const [key, button] of propOptions) button.setAttribute('aria-pressed', String(key === id));
+  }
+
+  function usePropTool(point) {
+    if (propTool === 'remove') {
+      const prop = findProp(point);
+      if (prop) {
+        removeProp(prop);
+        playSound('click', 0.7);
+      }
+      return;
+    }
+    const def = propCatalog[propTool];
+    if (props.length >= PROP_LIMIT || !canPlaceProp(def, point)) {
+      hint.textContent = props.length >= PROP_LIMIT ? 'Prop limit reached · remove a prop first' : 'No room here · try an open spot';
+      return;
+    }
+    makeProp(def, point);
+    hint.textContent = `${def.name} placed · click to place again · Esc to grab`;
+    playSound('click', 0.75);
+  }
+
+  function queuePropBounce(contact, a, b) {
+    const pad = a?.def?.launch ? a : b?.def?.launch ? b : null;
+    if (!pad) return false;
+    const target = pad === a ? b : a;
+    if (!target?.def || target.def.fixed) return false;
+    const normal = contact.getWorldManifold(null)?.normal;
+    if (!normal) return false;
+    const sign = pad === a ? 1 : -1;
+    const nx = normal.x * sign, ny = normal.y * sign;
+    if (pad.def.art === 'spring' && ny < 0.6) return false;
+    if (simTime - pad.lastKick >= 0.12) {
+      pad.lastKick = simTime;
+      propKicks.push({ pad, target, nx, ny });
+    }
+    return true;
+  }
+
+  function applyPropBounces() {
+    for (const { pad, target, nx, ny } of propKicks) {
+      const connected = target.doll === doll ? connectedPartIds(target) : null;
+      const movesTorso = connected?.has('torso');
+      const body = movesTorso ? doll.parts.torso.body : target.body;
+      const v = body.getLinearVelocity();
+      const push = Math.max(pad.def.launch - (v.x * nx + v.y * ny), 0);
+      if (connected) {
+        if (movesTorso && doll.mode !== 'dead') setMode('limp');
+        for (const id of connected) {
+          const partBody = doll.parts[id].body;
+          const velocity = partBody.getLinearVelocity();
+          partBody.setLinearVelocity(new P.Vec2(velocity.x + nx * push, velocity.y + ny * push));
+        }
+      } else body.setLinearVelocity(new P.Vec2(v.x + nx * push, v.y + ny * push));
+      const p = pad.body.getPosition();
+      spawnRing(p.x, p.y, 3.8, 0.28, C.cyberCyanD, C.cyberCyanL);
+      playSpringBoing(panFor(p.x));
+    }
+    propKicks.length = 0;
+  }
+
+  function drawProps() {
+    for (const { body, def } of props) {
+      const p = body.getPosition(), a = body.getAngle();
+      drawSprite(screenX(p.x), screenY(p.y), Math.cos(a), Math.sin(a), def.w / 2, def.h / 2, def.texture);
+    }
+  }
+
+  function drawPropPreview() {
+    if (!propTool || propTool === 'remove' || !cursorOnCanvas) return;
+    const p = pointerWorld(), def = propCatalog[propTool];
+    const valid = props.length < PROP_LIMIT && canPlaceProp(def, p);
+    const x = screenX(p.x), y = screenY(p.y);
+    drawSprite(x, y, 1, 0, def.w / 2, def.h / 2, def.texture, 0.55);
+    const color = valid ? C.cyberCyanL : C.magmaGlow;
+    const l = Math.round(x - def.w / 2), r = Math.round(x + def.w / 2);
+    const t = Math.round(y - def.h / 2), b = Math.round(y + def.h / 2);
+    for (const [px, py, sx, sy] of [[l, t, 1, 1], [r, t, -1, 1], [l, b, 1, -1], [r, b, -1, -1]]) {
+      drawPixelLine(px, py, px + sx * 4, py, color);
+      drawPixelLine(px, py, px, py + sy * 4, color);
+    }
+    canvas.classList.toggle('prop-invalid', !valid);
+  }
+
+  function buildPropCatalog() {
+    let group = '';
+    for (const [id, def] of Object.entries(propCatalog)) {
+      def.texture = propTexture(def);
+      if (def.group !== group) {
+        group = def.group;
+        const heading = document.createElement('h2');
+        heading.className = 'ui-props__group';
+        heading.textContent = group;
+        propList.append(heading);
+      }
+      const button = document.createElement('button');
+      button.className = 'ui-noob-option';
+      button.type = 'button';
+      button.dataset.prop = id;
+      button.setAttribute('aria-pressed', 'false');
+      const portrait = document.createElement('span');
+      portrait.className = 'ui-noob-option__portrait';
+      portrait.setAttribute('aria-hidden', 'true');
+      const thumb = document.createElement('canvas');
+      thumb.width = thumb.height = 32;
+      const art = thumb.getContext('2d');
+      const image = art.createImageData(32, 32);
+      const pixels = new Uint32Array(image.data.buffer);
+      const scale = Math.min(1, 28 / def.w, 28 / def.h);
+      const w = Math.round(def.w * scale), h = Math.round(def.h * scale);
+      const x0 = Math.floor((32 - w) / 2), y0 = Math.floor((32 - h) / 2);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          pixels[(y + y0) * 32 + x + x0] = def.texture.d[Math.floor((y + 0.5) * def.h / h) * def.w + Math.floor((x + 0.5) * def.w / w)];
+        }
+      }
+      art.putImageData(image, 0, 0);
+      portrait.append(thumb);
+      const details = document.createElement('span');
+      details.className = 'ui-noob-option__details';
+      const name = document.createElement('strong'), tag = document.createElement('span');
+      name.textContent = def.name;
+      tag.textContent = def.tag;
+      details.append(name, tag);
+      const check = document.createElement('span');
+      check.className = 'ui-noob-option__check';
+      check.setAttribute('aria-hidden', 'true');
+      button.append(portrait, details, check);
+      propList.append(button);
+      propOptions.set(id, button);
+    }
+    const remove = sidebar.querySelector('[data-prop-tool="remove"]');
+    propOptions.set('remove', remove);
+    for (const [id, button] of propOptions) {
+      button.addEventListener('click', () => {
+        const next = propTool === id ? null : id;
+        equipWeapon('grab');
+        setPropTool(next);
+        unlockAudio();
+        playSound('click', 0.55);
+      });
+    }
+    document.getElementById('prop-grab').addEventListener('click', () => equipWeapon('grab'));
+    clearPropsButton.addEventListener('click', () => {
+      if (performance.now() > clearPropsUntil) {
+        clearPropsUntil = performance.now() + 3500;
+        clearPropsButton.textContent = 'Confirm clear';
+        return;
+      }
+      while (props.length) removeProp(props[props.length - 1]);
+      playSound('click', 0.7);
+    });
   }
 
   // ---------------------------------------------------------------- weapons
@@ -3766,6 +4048,8 @@
   const weaponSprite = weaponCursor.querySelector('img');
   const rockets = [], tracers = [], explosions = [];
   const blastPalette = [0x352434, 0x702633, 0xc54229, 0xee752d, 0xffbe50, 0xffe995, 0xfff6cf].map(abgr);
+  const BLAST_RADIUS = 15;
+  const BLAST_DURATION = 1.6;
   let weapon = 'grab', firePointer = null, fireAt = 0;
   let cursorOnCanvas = false, weaponKick = 0;
 
@@ -3778,6 +4062,7 @@
   function equipWeapon(id) {
     stopFiring();
     if (grab) releaseGrab();
+    setPropTool(null);
     weapon = id;
     weaponKick = 0;
     canvas.classList.toggle('weapon-equipped', id !== 'grab');
@@ -3879,31 +4164,60 @@
       spawnFx(hit.point.x, hit.point.y, -ux * (2 + Math.random() * 12) + (Math.random() - 0.5) * 9,
         -uy * (2 + Math.random() * 12) + (Math.random() - 0.5) * 9, 0.15 + Math.random() * 0.13, 2, 'cyber', 14);
     }
-    if (hit.part && hit.part.doll === doll) weaponHit(hit.part, hit.point, ux, uy, 8, 15);
+    if (hit.part?.doll === doll) weaponHit(hit.part, hit.point, ux, uy, 8, 15);
+    else if (hit.part?.def && !hit.part.def.fixed) {
+      const body = hit.part.body, force = body.getMass() * 8;
+      body.applyLinearImpulse(new P.Vec2(ux * force, uy * force), hit.point, true);
+    }
   }
 
   function explodeRocket(point, rocket) {
     const { x, y } = point;
-    const radius = 9;
-    explosions.push({ x, y, life: 0.56, phase: Math.random() * Math.PI });
-    spawnRing(x, y, radius, 0.38, blastPalette[3], blastPalette[6]);
+    const phase = Math.random() * Math.PI * 2;
+    const puffs = [];
+    for (let i = 0; i < 15; i++) {
+      const angle = phase + i * 2.39996;
+      const speed = 19 + Math.random() * 52;
+      puffs.push({ dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed * 0.72,
+        r: 13 + Math.random() * 15, lift: 13 + Math.random() * 25, heat: 0.24 + Math.random() * 0.22 });
+    }
+    explosions.push({ x, y, life: BLAST_DURATION, phase, puffs });
+    spawnRing(x, y, BLAST_RADIUS, 0.48, blastPalette[3], blastPalette[6]);
+    spawnRing(x, y, BLAST_RADIUS * 0.71, 0.32, blastPalette[4], blastPalette[5]);
     playBoom(panFor(x));
-    if (!reducedMotion) shake = Math.max(shake, 6);
-    for (let i = 0; i < 56; i++) {
-      const angle = i / 56 * Math.PI * 2;
-      const speed = 5 + Math.random() * 27;
-      const smoke = i % 3 === 0;
-      spawnFx(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed,
-        smoke ? 0.6 + Math.random() * 0.45 : 0.22 + Math.random() * 0.32,
-        smoke ? 4 + (i % 5) : 1 + (i % 3), smoke ? 'smoke' : 'magma', smoke ? -3 : 32);
+    if (!reducedMotion) shake = Math.max(shake, 8.5);
+    for (let i = 0; i < 88; i++) {
+      const angle = phase + i * 2.39996;
+      const speed = 11 + Math.random() * 43;
+      const smoke = i % 4 === 0;
+      spawnFx(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed + 6,
+        smoke ? 0.7 + Math.random() * 0.65 : 0.28 + Math.random() * 0.55,
+        smoke ? 4 + (i % 7) : 1 + (i % 3), smoke ? 'rocket-smoke' : 'magma', smoke ? -7 : 52);
+    }
+    const mx = Math.round(x * PPS), my = Math.round((MAP_TOP - y) * PPS);
+    for (let i = 0; i < 55; i++) {
+      const angle = phase + i * 2.39996;
+      const r = Math.sqrt(i / 55) * 32;
+      scorch(mx + Math.round(Math.cos(angle) * r), my + Math.round(Math.sin(angle) * r));
+    }
+    for (const { def, body } of props) {
+      if (def.fixed) continue;
+      const p = body.getPosition();
+      const dx = p.x - x, dy = p.y - y, distance = Math.hypot(dx, dy);
+      if (distance >= BLAST_RADIUS) continue;
+      const strength = (1 - distance / BLAST_RADIUS) ** 1.25;
+      const push = Math.sqrt(body.getMass()) * 118 * strength;
+      const side = distance > 0.01 ? dx / distance : rocket.dx;
+      body.applyLinearImpulse(new P.Vec2(side * push, Math.max(0.32, dy / Math.max(distance, 0.01)) * push),
+        new P.Vec2(p.x, p.y - Math.min(def.h / (4 * PPS), 0.6)), true);
     }
     const torso = doll.parts.torso;
     const center = torso.body.getPosition();
     const distance = Math.hypot(center.x - x, center.y - y);
-    if (distance >= radius) return;
-    const strength = 1 - distance / radius;
+    if (distance >= BLAST_RADIUS) return;
+    const strength = (1 - distance / BLAST_RADIUS) ** 1.25;
     const dx = distance > 1 ? (center.x - x) / distance : rocket.dx;
-    weaponHit(torso, center, dx * 0.8, 0.62, 48 * strength, 77 * strength);
+    weaponHit(torso, center, dx * 0.8, 0.66, 52 * strength, 90 * strength);
   }
 
   function updateWeapons(dt) {
@@ -3940,7 +4254,7 @@
       r.trail += dt;
       if (r.trail >= 0.024) {
         r.trail = 0;
-        spawnFx(r.x - r.dx, r.y - r.dy, -r.dx * 4, 1 - r.dy * 4, 0.34, 4, 'smoke', -2);
+        spawnFx(r.x - r.dx, r.y - r.dy, -r.dx * 4, 1 - r.dy * 4, 0.43, 5, 'rocket-smoke', -2);
       }
     }
   }
@@ -3960,22 +4274,42 @@
       drawDisc(tailX - r.dx * 3, tailY + r.dy * 3, 2, blastPalette[5], blastPalette[3]);
     }
     for (const e of explosions) {
-      const age = 1 - e.life / 0.56;
+      const age = BLAST_DURATION - e.life;
       const x = screenX(e.x), y = screenY(e.y);
-      const spread = 8 + age * 33;
-      const hot = age < 0.36;
-      for (let i = 0; i < 9; i++) {
-        const angle = e.phase + i * 2.4;
-        const px = x + Math.round(Math.cos(angle) * spread * (0.5 + (i % 4) * 0.14));
-        const py = y + Math.round(Math.sin(angle) * spread * 0.8 - age * 10);
-        const size = Math.max(1, Math.round((8 + i % 5) * (1 - age * 0.7)));
-        drawDisc(px, py, size, hot ? blastPalette[3] : C.smokeM, hot ? blastPalette[1] : C.smokeD);
-        if (hot) drawDisc(px - 1, py - 2, Math.max(2, size - 4), blastPalette[4], blastPalette[3]);
+      const spread = 1 - Math.exp(-age * 7);
+      const fade = clamp(e.life / 0.65, 0, 1);
+      for (const p of e.puffs) {
+        const px = Math.round(x + p.dx * spread + age * p.dy * 0.12);
+        const py = Math.round(y + p.dy * spread - p.lift * age);
+        const r = Math.round(p.r * (0.48 + spread * 0.68 + age * 0.12));
+        const heat = clamp(1 - age / p.heat, 0, 1);
+        const dark = heat > 0.15 ? blastPalette[0] : C.smokeD;
+        const middle = mix(C.smokeM, blastPalette[2], heat);
+        const light = mix(C.smokeL, blastPalette[4], heat);
+        drawDisc(px, py, r, middle, dark, fade * 0.86);
+        drawDisc(px + r * 0.43, py - r * 0.48, r * 0.62, middle, dark, fade * 0.78);
+        drawDisc(px - r * 0.22, py - r * 0.31, r * 0.48, light, middle, fade * 0.72);
       }
-      if (age < 0.52) {
-        const core = 17 * (1 - age);
-        drawDisc(x, y, core, blastPalette[4], blastPalette[2]);
-        drawDisc(x, y - 2, core * 0.72, hot ? blastPalette[6] : blastPalette[5], blastPalette[4]);
+      if (age < 0.43) {
+        const core = 33 * (1 - Math.exp(-age * 40)) * (1 - age / 0.48) + 5;
+        const heat = 1 - age / 0.43;
+        const hot = reducedMotion ? blastPalette[4] : blastPalette[6];
+        drawDisc(x, y, core, blastPalette[3], blastPalette[1], heat);
+        drawDisc(x - 2, y - 4, core * 0.81, blastPalette[4], blastPalette[3], heat);
+        drawDisc(x - 4, y - 6, core * 0.58, hot, blastPalette[5], heat);
+      }
+      if (age < 0.56) {
+        const advance = 1 - Math.exp(-age * 3.4);
+        for (let i = 0; i < 20; i++) {
+          const a = e.phase + i * 2.39996;
+          const dx = Math.cos(a), dy = Math.sin(a);
+          const radius = advance * (77 + (i * 23 % 83));
+          const bx = x + dx * radius, by = y + dy * radius + age * age * 40;
+          const length = (10 + (i * 13 % 14)) * (1 - age / 0.56);
+          drawPixelLine(bx, by, bx - dx * length, by - dy * length, blastPalette[2], 2);
+          drawPixelLine(bx, by, bx - dx * length * 0.54, by - dy * length * 0.54,
+            age < 0.22 && !reducedMotion ? blastPalette[5] : blastPalette[3]);
+        }
       }
     }
     updateWeaponCursor();
@@ -4021,6 +4355,7 @@
     if (!grab || !doll) return false;
     const headBody = doll.parts.head.body;
     if (grab.getBodyB() === headBody) return true;
+    if (grab.getBodyB().getUserData()?.doll !== doll) return false;
     const p = pointerWorld();
     const hp = headBody.getPosition();
     return Math.hypot(p.x - hp.x, p.y - hp.y) < 1.65;
@@ -4039,6 +4374,13 @@
     // This handler runs before the window-level unlock listener, so start audio here for the first grab.
     unlockAudio();
     setPointer(e);
+    if (propTool !== null) {
+      e.preventDefault();
+      window.focus();
+      cursorOnCanvas = true;
+      usePropTool(pointerWorld());
+      return;
+    }
     if (weapon !== 'grab') {
       e.preventDefault();
       window.focus();
@@ -4052,13 +4394,14 @@
       return;
     }
     const p = pointerWorld();
-    const body = pickPart(p);
+    const prop = findProp(p, true);
+    const body = prop ? prop.body : pickPart(p);
     if (!body) return;
     e.preventDefault();
-    if (doll.mode !== 'dead') setMode('limp');
+    if (!prop && doll.mode !== 'dead') setMode('limp');
     body.setAwake(true);
     grab = world.createJoint(new P.MouseJoint({
-      maxForce: 800 * doll.mass,
+      maxForce: prop ? 1150 * body.getMass() : 800 * doll.mass,
       frequencyHz: 7,
       dampingRatio: 0.85,
     }, grabAnchor, body, p));
@@ -4066,6 +4409,10 @@
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add('grabbing');
     window.focus();
+    if (prop) {
+      playSound('cloth', 0.62, 0.9, panFor(p.x));
+      return;
+    }
     grabClock = 0;
     grabWarned = false;
     if (doll.joints.neck && isDraggingHead()) hint.textContent = 'Press E to rip head off';
@@ -4085,7 +4432,7 @@
     updateWeaponCursor();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (weapon !== 'grab' && (firePointer === null || e.pointerId === firePointer)) {
+    if ((weapon !== 'grab' || propTool !== null) && (firePointer === null || e.pointerId === firePointer)) {
       setPointer(e);
       cursorOnCanvas = document.elementFromPoint(e.clientX, e.clientY) === canvas;
       updateWeaponCursor();
@@ -4104,6 +4451,10 @@
       return;
     }
     if (e.pointerId !== grabPointer) return;
+    if (grab.getBodyB().getUserData()?.doll !== doll) {
+      releaseGrab();
+      return;
+    }
     const v = doll.parts.torso.body.getLinearVelocity();
     const speed = Math.hypot(v.x, v.y);
     if (doll && doll.variant === 'ghost') {
@@ -4157,11 +4508,20 @@
     TRAMP.bounceAt = {};
     spawnDoll();
     hint.textContent = WEAPONS[weapon].hint;
+    setPropTool(propTool);
     playSound('cloth', 0.6, 1.1);
     if (announce) say(noobLine('reset'), 0.8, 'happy');
   }
 
   document.getElementById('reset').addEventListener('click', () => reset());
+
+  let slowMotion = false;
+  const slowButton = document.getElementById('slow-motion');
+  slowButton.addEventListener('click', () => {
+    slowMotion = !slowMotion;
+    slowButton.setAttribute('aria-pressed', String(slowMotion));
+    playSound('click', 0.55);
+  });
 
   const soundLabel = soundBtn.querySelector('[data-ui-label]');
 
@@ -4249,7 +4609,8 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       hideNoobInfo();
-      if (weapon !== 'grab') equipWeapon('grab');
+      if (weapon !== 'grab' || propTool !== null) equipWeapon('grab');
+      disarmClearProps();
     }
     if (e.code === 'KeyE' && !e.repeat && isDraggingHead() && doll.joints.neck) {
       e.preventDefault();
@@ -4304,6 +4665,7 @@
   // ---------------------------------------------------------------- loop
 
   buildMap();
+  buildPropCatalog();
   spawnDoll();
   refreshSoundButton();
   loadSounds();
@@ -4313,14 +4675,17 @@
   let last = performance.now();
   let acc = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const elapsed = Math.min(0.05, (now - last) / 1000);
+    const dt = elapsed * (slowMotion ? 0.3 : 1);
     last = now;
+    if (clearPropsUntil > 0 && now > clearPropsUntil) disarmClearProps();
     acc += dt;
     while (acc >= STEP) {
       if (grab) grab.setTarget(pointerWorld());
       control(STEP);
       world.step(STEP, 10, 4);
       simTime += STEP;
+      applyPropBounces();
       handleImpacts();
       acc -= STEP;
     }
